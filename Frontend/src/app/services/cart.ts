@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { Product } from '../components/home/home';
+import { Product } from '../models/product.model';
 
 export interface CartItem {
   product: Product;
@@ -18,7 +18,7 @@ export class CartService {
   cartCount$ = this.cartCountSubject.asObservable();
 
   constructor() {
-    this.loadFromStorage(); 
+    this.loadFromStorage();
   }
 
   private loadFromStorage() {

@@ -1,19 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CurrencyPipe, CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CartService } from '../../services/cart';
-
-export interface Product {
-  id: number;
-  name: string;
-  price: number;
-  emoji: string;         // يظهر لو مفيش صورة
-  img?: string;          // مثال: 'assets/phone.jpg' (اختياري)
-  badge?: string;        // مثال: 'الأكثر مبيعاً' (اختياري)
-  rating: number;        // من 0 إلى 5
-  reviews: number;
-}
+import { ProductService } from '../../services/product';
+import { Product } from '../../models/product.model';
 
 @Component({
   selector: 'app-home',
@@ -23,21 +14,41 @@ export interface Product {
   styleUrl: './home.css'
 })
 export class Home implements OnInit {
+  private readonly productService = inject(ProductService);
+
   cartCount = 0;
   searchTerm: string = '';
+  products: Product[] = [];
+  isLoading = false;
+  errorMessage = '';
 
-  products: Product[] = [
-    { id: 1, name: 'هاتف ذكي متطور', price: 699, emoji: '📱', badge: 'الأكثر مبيعاً', rating: 4, reviews: 128 },
-    { id: 2, name: 'لابتوب للألعاب والأعمال', price: 1299, emoji: '💻', badge: 'جديد', rating: 5, reviews: 86 },
-    { id: 3, name: 'ساعة ذكية رياضية', price: 199, emoji: '⌚', rating: 4, reviews: 214 },
-    { id: 4, name: 'سماعات لاسلكية عازلة للضوضاء', price: 149, emoji: '🎧', badge: 'خصم 20%', rating: 4, reviews: 342 },
-  ];
-
-  constructor(private router: Router, private cartService: CartService) {}
+  constructor(
+    private router: Router,
+    private cartService: CartService
+  ) {}
 
   ngOnInit() {
     this.cartService.cartCount$.subscribe(count => {
       this.cartCount = count;
+    });
+
+    this.loadProducts();
+  }
+
+  loadProducts() {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.productService.getAll().subscribe({
+      next: (data) => {
+        this.products = data;
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error loading products:', err);
+        this.errorMessage = 'تعذر تحميل المنتجات من الخادم.';
+        this.isLoading = false;
+      }
     });
   }
 
@@ -55,12 +66,8 @@ export class Home implements OnInit {
     this.searchTerm = '';
   }
 
-  stars(rating: number): string {
-    return '★'.repeat(rating) + '☆'.repeat(5 - rating);
-  }
-
   addToCart(product: Product) {
-    this.cartService.addToCart(product);
+    this.cartService.addToCart(product as any);
   }
 
   logout() {
