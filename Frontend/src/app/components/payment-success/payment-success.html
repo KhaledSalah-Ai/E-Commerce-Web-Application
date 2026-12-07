@@ -1,0 +1,11 @@
+<div style="max-width: 520px; margin: 48px auto; text-align: center; padding: 24px;">
+  <h2>تمت عملية الدفع بنجاح</h2>
+  <p>شكراً لك، جاري تجهيز طلبك وتحديث حالته في النظام.</p>
+
+  <p *ngIf="orderId"><strong>رقم الطلب:</strong> {{ orderId }}</p>
+  <p *ngIf="referenceId"><strong>مرجع العملية:</strong> {{ referenceId }}</p>
+
+  <div style="margin-top: 24px;">
+    <a routerLink="/my-orders">عرض طلباتي</a>
+  </div>
+</div>

@@ -12,14 +12,17 @@ namespace NovaCart.API.Controllers
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly ITokenService _tokenService;
 
         public AuthController(UserManager<ApplicationUser> userManager,
                               SignInManager<ApplicationUser> signInManager,
+                              RoleManager<IdentityRole> roleManager,
                               ITokenService tokenService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _roleManager = roleManager;
             _tokenService = tokenService;
         }
 
@@ -32,7 +35,6 @@ namespace NovaCart.API.Controllers
                 return BadRequest(ModelState);
             }
 
-            // التحقق مما إذا كان البريد الإلكتروني مستخدماً مسبقاً
             var existingUser = await _userManager.FindByEmailAsync(model.Email);
             if (existingUser != null)
             {
@@ -51,18 +53,25 @@ namespace NovaCart.API.Controllers
 
             if (!result.Succeeded)
             {
-                return BadRequest(result.Errors);
+                var errors = string.Join(" | ", result.Errors.Select(e => e.Description));
+                return BadRequest(new { message = errors });
             }
 
-            // توليد الـ Token للمستخدم الجديد مباشرة بعد التسجيل
-            var token = _tokenService.CreateToken(user.Id, user.Email, user.FirstName, user.LastName);
+            if (!await _roleManager.RoleExistsAsync("Customer"))
+            {
+                await _roleManager.CreateAsync(new IdentityRole("Customer"));
+            }
+            await _userManager.AddToRoleAsync(user, "Customer");
+
+            var roles = await _userManager.GetRolesAsync(user);
+            var token = _tokenService.CreateToken(user.Id, user.Email!, user.FirstName, user.LastName, roles);
 
             var response = new AuthResponseDto
             {
                 Message = "User registered successfully",
                 IsAuthenticated = true,
                 Token = token,
-                Email = user.Email,
+                Email = user.Email!,
                 ExpiresOn = DateTime.UtcNow.AddDays(7)
             };
 
@@ -90,8 +99,8 @@ namespace NovaCart.API.Controllers
                 return Unauthorized(new { message = "Invalid Email or Password." });
             }
 
-            // توليد الـ Token عند نجاح تسجيل الدخول
-            var token = _tokenService.CreateToken(user.Id, user.Email!, user.FirstName, user.LastName);
+            var roles = await _userManager.GetRolesAsync(user);
+            var token = _tokenService.CreateToken(user.Id, user.Email!, user.FirstName, user.LastName, roles);
 
             var response = new AuthResponseDto
             {

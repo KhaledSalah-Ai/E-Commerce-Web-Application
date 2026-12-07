@@ -1,49 +1,63 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrls: ['./login.css']
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   loginForm: FormGroup;
-  errorMessage: string = '';
+  errorMessage = '';
+  isSubmitting = false;
+  returnUrl = '/home';
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {
-    // إعداد الحقول وقواعد التحقق (Validation)
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required]]
     });
   }
 
-  // دالة تُنفذ عند الضغط على زر تسجيل الدخول
-  onSubmit() {
-    if (this.loginForm.valid) {
-      this.authService.login(this.loginForm.value).subscribe({
-        next: (response) => {
-          console.log('Login Success:', response);
-          // حفظ التوكن في الـ LocalStorage
-          localStorage.setItem('token', response.token);
-          
-          // الانتقال الفوري للصفحة الرئيسية
-          this.router.navigate(['/home']);
-        },
-        error: (err) => {
-          console.error('Login Error:', err);
-          this.errorMessage = err.error?.message || 'حدث خطأ أثناء تسجيل الدخول، تأكد من البيانات.';
-        }
-      });
+  ngOnInit() {
+    const paramUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (paramUrl && paramUrl.startsWith('/')) {
+      this.returnUrl = paramUrl;
     }
+  }
+
+  onSubmit() {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+
+    this.errorMessage = '';
+    this.isSubmitting = true;
+
+    this.authService.login(this.loginForm.value).subscribe({
+      next: (response) => {
+        if (response?.token) {
+          localStorage.setItem('token', response.token);
+        }
+        this.isSubmitting = false;
+        this.router.navigateByUrl(this.returnUrl);
+      },
+      error: (err) => {
+        this.isSubmitting = false;
+        this.errorMessage =
+          err.error?.message || 'حدث خطأ أثناء تسجيل الدخول، تأكد من البريد الإلكتروني وكلمة المرور.';
+      }
+    });
   }
 }

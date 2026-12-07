@@ -104,8 +104,9 @@ namespace NovaCart.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = orderDto.Id }, orderDto);
         }
 
-        // 4. تحديث حالة الطلب فقط (PUT: api/orders/{id}/status) - مخصص للمشرفين
-        [Authorize]
+        
+        // 4. تحديث حالة الطلب فقط (PUT: api/orders/{id}/status) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpPut("{id}/status")]
         public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] string newStatus)
         {

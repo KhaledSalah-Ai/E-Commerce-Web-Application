@@ -4,12 +4,74 @@
     <a routerLink="/home" class="back-btn">← متابعة التسوق</a>
   </div>
 
-  @if (items.length > 0) {
+  @if (errorMessage) {
+    <div class="alert-error" style="margin-bottom: 16px; color: #b91c1c;">
+      {{ errorMessage }}
+    </div>
+  }
+
+  @if (orderConfirmation) {
+    <div class="order-success-card" role="status">
+      <div class="success-icon">✅</div>
+      <h2>تم استلام طلبك بنجاح!</h2>
+      <p class="success-subtitle">شكراً لتسوقك مع NovaCart، تم تسجيل طلبك وتفريغ سلة المشتريات.</p>
+
+      <div class="order-details">
+        <div class="detail-row">
+          <span>رقم الطلب:</span>
+          <strong>#{{ orderConfirmation.orderNumber }}</strong>
+        </div>
+        <div class="detail-row">
+          <span>عدد المنتجات:</span>
+          <strong>{{ orderConfirmation.itemCount }}</strong>
+        </div>
+        <div class="detail-row">
+          <span>الإجمالي النهائي:</span>
+          <strong class="highlight-amount">{{ orderConfirmation.totalAmount | currency }}</strong>
+        </div>
+      </div>
+
+      @if (orderConfirmation.orderId) {
+        <div style="margin: 20px 0; padding: 14px; border: 1px solid #e5e7eb; border-radius: 8px;">
+          <p style="margin-bottom: 10px; font-weight: 600;">اختر وسيلة الدفع الإلكتروني:</p>
+          <div style="display: flex; gap: 16px; justify-content: center; margin-bottom: 14px;">
+            <label style="cursor: pointer;">
+              <input type="radio" name="gateway" value="Stripe" [(ngModel)]="selectedGateway" />
+              Stripe (بطاقة دولية)
+            </label>
+            <label style="cursor: pointer;">
+              <input type="radio" name="gateway" value="Paymob" [(ngModel)]="selectedGateway" />
+              Paymob (مصر)
+            </label>
+          </div>
+          <button
+            type="button"
+            class="checkout-btn"
+            [disabled]="isRedirectingToPayment"
+            (click)="payOrderNow()"
+          >
+            {{ isRedirectingToPayment ? 'جاري التحويل لبوابة الدفع...' : 'ادفع الآن أونلاين' }}
+          </button>
+        </div>
+      }
+
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <a routerLink="/my-orders" class="shop-now-btn">عرض طلباتي</a>
+        <a routerLink="/home" class="back-btn">متابعة التسوق</a>
+      </div>
+    </div>
+  } @else if (items.length > 0) {
     <div class="cart-layout">
       <div class="cart-items">
         @for (item of items; track item.product.id) {
           <div class="cart-item">
-            <div class="item-emoji">{{ item.product.emoji }}</div>
+            @if (item.product.imageUrl) {
+              <img
+                [src]="'https://localhost:7053' + item.product.imageUrl"
+                [alt]="item.product.name"
+                class="product-image"
+              />
+            }
             <div class="item-info">
               <h3>{{ item.product.name }}</h3>
               <p class="item-price">{{ item.product.price | currency }}</p>
@@ -33,7 +95,14 @@
           <span>الإجمالي الكلي:</span>
           <strong>{{ total | currency }}</strong>
         </div>
-        <button type="button" class="checkout-btn" (click)="checkout()">إتمام الشراء</button>
+        <button
+          type="button"
+          class="checkout-btn"
+          [disabled]="isProcessing"
+          (click)="checkout()"
+        >
+          {{ isProcessing ? 'جاري إتمام الطلب...' : 'إتمام الشراء' }}
+        </button>
         <button type="button" class="clear-btn" (click)="clear()">إفراغ السلة</button>
       </div>
     </div>

@@ -1,0 +1,140 @@
+<div class="orders-page" dir="rtl">
+  <div class="orders-header">
+    <div>
+      <h1>طلباتي</h1>
+      <p class="subtitle">متابعة سجل طلباتك وحالتها وتفاصيل المنتجات</p>
+    </div>
+    <a routerLink="/home" class="back-btn">← متابعة التسوق</a>
+  </div>
+
+  <div *ngIf="actionMessage" class="alert-success">
+    {{ actionMessage }}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert-error">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="isLoading" class="loading-box">
+    جاري تحميل الطلبات...
+  </div>
+
+  <div *ngIf="!isLoading && orders.length === 0 && !errorMessage" class="empty-orders">
+    <span class="empty-icon">📦</span>
+    <h2>لا توجد طلبات حتى الآن</h2>
+    <p>ابدأ بإضافة منتجات إلى السلة وأتمم أول طلب لك.</p>
+    <a routerLink="/home" class="shop-btn">تصفح المنتجات</a>
+  </div>
+
+  <div *ngIf="!isLoading && orders.length > 0" class="orders-table-wrapper">
+    <table class="orders-table">
+      <thead>
+        <tr>
+          <th>رقم الطلب</th>
+          <th>التاريخ</th>
+          <th>عنوان التوصيل</th>
+          <th>الحالة</th>
+          <th>الإجمالي</th>
+          <th>التفاصيل</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let order of orders">
+          <td><strong>#{{ order.id }}</strong></td>
+          <td>{{ order.createdAt | date:'short' }}</td>
+          <td>{{ order.shippingAddress || 'غير محدد' }}</td>
+          <td>
+            <span class="status-badge" [ngClass]="getStatusClass(order.orderStatus)">
+              {{ order.orderStatus }}
+            </span>
+          </td>
+          <td class="amount-cell"><strong>{{ order.totalAmount | currency:'USD' }}</strong></td>
+          <td>
+            <button
+              type="button"
+              class="details-btn"
+              (click)="viewOrderDetails(order.id)"
+              [disabled]="isLoadingDetails">
+              عرض التفاصيل
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- تفاصيل الطلب المختار -->
+  <div *ngIf="selectedOrder" class="order-details-card">
+    <div class="details-header">
+      <div>
+        <h2>تفاصيل الطلب #{{ selectedOrder.id }}</h2>
+        <p class="details-meta">
+          التاريخ: {{ selectedOrder.createdAt | date:'medium' }} |
+          العنوان: {{ selectedOrder.shippingAddress || 'غير محدد' }}
+        </p>
+      </div>
+      <button type="button" class="close-btn" (click)="closeDetails()">✕</button>
+    </div>
+
+    <div class="details-status-bar">
+      <span>
+        الحالة الحالية:
+        <strong class="status-badge" [ngClass]="getStatusClass(selectedOrder.orderStatus)">
+          {{ selectedOrder.orderStatus }}
+        </strong>
+      </span>
+      <span>
+        الإجمالي الكلي:
+        <strong class="total-highlight">{{ selectedOrder.totalAmount | currency:'USD' }}</strong>
+      </span>
+    </div>
+
+    <table class="items-table" *ngIf="selectedOrder.orderItems?.length">
+      <thead>
+        <tr>
+          <th>المنتج</th>
+          <th>سعر الوحدة</th>
+          <th>الكمية</th>
+          <th>المجموع الفرعي</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of selectedOrder.orderItems">
+          <td>{{ item.productName || ('منتج #' + item.productId) }}</td>
+          <td>{{ item.unitPrice | currency:'USD' }}</td>
+          <td>{{ item.quantity }}</td>
+          <td><strong>{{ (item.unitPrice * item.quantity) | currency:'USD' }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="details-actions" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+      <div *ngIf="selectedOrder.orderStatus.toLowerCase() === 'pending'" style="display: flex; gap: 12px; align-items: center;">
+        <label>
+          <input type="radio" name="orderGateway" value="Stripe" [(ngModel)]="selectedGateway" />
+          Stripe
+        </label>
+        <label>
+          <input type="radio" name="orderGateway" value="Paymob" [(ngModel)]="selectedGateway" />
+          Paymob
+        </label>
+        <button
+          type="button"
+          class="details-btn"
+          (click)="paySelectedOrder()"
+          [disabled]="isPaying">
+          {{ isPaying ? 'جاري التحويل...' : 'ادفع الآن' }}
+        </button>
+      </div>
+
+      <button
+        *ngIf="selectedOrder.orderStatus.toLowerCase() !== 'cancelled'"
+        type="button"
+        class="cancel-order-btn"
+        (click)="cancelOrder(selectedOrder.id)"
+        [disabled]="isCancelling">
+        {{ isCancelling ? 'جاري الإلغاء...' : 'إلغاء الطلب' }}
+      </button>
+    </div>
+  </div>
+</div>

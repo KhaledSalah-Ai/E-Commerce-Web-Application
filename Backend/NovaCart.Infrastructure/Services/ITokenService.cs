@@ -18,15 +18,26 @@ namespace NovaCart.Infrastructure.Services
             _key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
         }
 
-        public string CreateToken(string userId, string email, string firstName, string lastName)
+        public string CreateToken(string userId, string email, string firstName, string lastName, IEnumerable<string>? roles = null)
         {
             var claims = new List<Claim>
-      {
-        new Claim(ClaimTypes.NameIdentifier, userId),
-        new Claim(ClaimTypes.Email, email),
-        new Claim(ClaimTypes.GivenName, firstName),
-        new Claim(ClaimTypes.Surname, lastName)
-      };
+            {
+                new Claim(ClaimTypes.NameIdentifier, userId),
+                new Claim(ClaimTypes.Email, email),
+                new Claim(ClaimTypes.GivenName, firstName),
+                new Claim(ClaimTypes.Surname, lastName)
+            };
+
+            if (roles != null)
+            {
+                foreach (var role in roles)
+                {
+                    if (!string.IsNullOrWhiteSpace(role))
+                    {
+                        claims.Add(new Claim(ClaimTypes.Role, role));
+                    }
+                }
+            }
 
             var creds = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256Signature);
 

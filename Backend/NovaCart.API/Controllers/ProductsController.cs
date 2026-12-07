@@ -52,7 +52,8 @@ namespace NovaCart.API.Controllers
             return Ok(productDto);
         }
 
-        // 3. إضافة منتج جديد مع صورة اختيارية (POST: api/products)
+        // 3. إضافة منتج جديد مع صورة اختيارية (POST: api/products) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         public async Task<IActionResult> Create([FromForm] CreateProductFormDto formDto)
         {
@@ -102,8 +103,8 @@ namespace NovaCart.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = productDto.Id }, productDto);
         }
 
-        // 4. تحديث منتج موجود (PUT: api/products/{id}) - محمي بواسطة JWT Token
-        [Authorize]
+        // 4. تحديث منتج موجود (PUT: api/products/{id}) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateProductDto updateProductDto)
         {
@@ -132,8 +133,8 @@ namespace NovaCart.API.Controllers
             return Ok(new { message = "Product updated successfully" });
         }
 
-        // 5. حذف منتج (DELETE: api/products/{id}) - محمي بواسطة JWT Token
-        [Authorize]
+        // 5. حذف منتج (DELETE: api/products/{id}) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -150,6 +151,7 @@ namespace NovaCart.API.Controllers
         }
     }
 }
+
 public class CreateProductFormDto
 {
     public string? Name { get; set; }

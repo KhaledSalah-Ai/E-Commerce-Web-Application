@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { Product } from '../models/product.model';
+import { CreateOrderRequest, OrderService } from './order.service';
 
 export interface CartItem {
   product: Product;
@@ -17,7 +18,7 @@ export class CartService {
   private cartCountSubject = new BehaviorSubject<number>(0);
   cartCount$ = this.cartCountSubject.asObservable();
 
-  constructor() {
+  constructor(private orderService: OrderService) {
     this.loadFromStorage();
   }
 
@@ -77,5 +78,19 @@ export class CartService {
   clearCart() {
     this.items = [];
     this.saveToStorage();
+  }
+
+  checkoutOrder(shippingAddress: string): Observable<any> {
+    const payload: CreateOrderRequest = {
+      shippingAddress: shippingAddress.trim(),
+      orderItems: this.items.map(item => ({
+        productId: item.product.id,
+        quantity: item.quantity
+      }))
+    };
+
+    return this.orderService.createOrder(payload).pipe(
+      tap(() => this.clearCart())
+    );
   }
 }

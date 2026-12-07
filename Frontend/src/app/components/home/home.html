@@ -1,111 +1,270 @@
-<div class="home-container" dir="rtl" lang="ar">
+<div class="home" dir="rtl" lang="ar">
 
-  <!-- الشريط العُلوي الخدمي (Top Bar) -->
-  <div class="top-bar">
-    <div class="social-links">
-      <span class="social-label">تابعنا:</span>
-      <a href="#" class="social-item">📘 فيسبوك</a>
-      <a href="#" class="social-item">📸 إنستجرام</a>
-      <a href="#" class="social-item">🐦 تويتر</a>
-    </div>
-    <div class="utility-links">
-      <a routerLink="/about">معلومات عنا</a>
-      <span class="divider">|</span>
-      <a routerLink="/contact">اتصل بنا</a>
-      <span class="divider">|</span>
-      <a routerLink="/privacy">سياسة الخصوصية</a>
-    </div>
+  <!-- شريط الإعلان -->
+  <div class="announce">
+    شحن مجاني على الطلبات فوق 1000 ج.م، والدفع عند الاستلام متاح
   </div>
 
-  <!-- شريط التنقل الرئيسي (Main Navbar) -->
-  <nav class="navbar">
-    <div class="logo" dir="ltr">NovaCart 🛍️</div>
+  <!-- شريط التنقل -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="logo" routerLink="/" aria-label="NovaCart - الصفحة الرئيسية">
+        <span class="logo-mark" aria-hidden="true">N</span>
+        <span class="logo-text" dir="ltr">NovaCart</span>
+      </a>
 
-    <div class="search-box" [class.has-value]="searchTerm.length > 0">
-      <input
-        type="text"
-        [(ngModel)]="searchTerm"
-        placeholder="ابحث عن منتجك المفضل..."
-        aria-label="بحث" />
-      @if (searchTerm.length > 0) {
-        <button type="button" class="clear-search-btn" (click)="clearSearch()" aria-label="مسح البحث">✕</button>
-      }
-    </div>
-
-    <div class="user-actions">
-      <span class="welcome-text">مرحباً بك</span>
-      <button class="cart-btn" type="button" routerLink="/cart">
-        🛒 السلة
-        @if (cartCount > 0) {
-          <span class="cart-count">{{ cartCount }}</span>
+      <div class="search-box" [class.has-value]="searchTerm().length > 0">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input
+          type="search"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          placeholder="ابحث عن منتج أو تصنيف"
+          aria-label="بحث في المنتجات" />
+        @if (searchTerm().length > 0) {
+          <button type="button" class="clear-search-btn" (click)="clearSearch()" aria-label="مسح البحث">✕</button>
         }
-      </button>
-      <button class="logout-btn" type="button" (click)="logout()">تسجيل خروج</button>
-    </div>
-  </nav>
+      </div>
 
-  <!-- بانر الترحيب (Hero Section) -->
-  <header class="hero-banner">
-    <div class="hero-content">
-      <h1>اكتشف أحدث العروض والمنتجات</h1>
-      <p>تسوق أفضل الإلكترونيات والمنتجات بجودة عالية وأسعار منافسة مع NovaCart</p>
-      <button class="cta-btn" type="button">تصفح المنتجات</button>
-    </div>
-    <div class="hero-visual" aria-hidden="true">
-      <span class="hero-emoji e1">📱</span>
-      <span class="hero-emoji e2">💻</span>
-      <span class="hero-emoji e3">🎧</span>
+      <nav class="user-actions" aria-label="حسابي">
+        @if (isLoggedIn) {
+          <span class="welcome-text">مرحباً، {{ userDisplayName || 'عميلنا' }}</span>
+
+          @if (isManager) {
+            <a class="btn btn-primary" routerLink="/manager">لوحة الإدارة</a>
+          }
+
+          <a class="btn btn-ghost" routerLink="/my-orders">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"></path>
+              <path d="m3 8 9 5 9-5M12 13v8"></path>
+            </svg>
+            طلباتي
+          </a>
+
+          <a class="btn btn-ghost cart-link" routerLink="/cart">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="20" r="1.5"></circle>
+              <circle cx="18" cy="20" r="1.5"></circle>
+              <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
+            </svg>
+            السلة
+            @if (cartCount() > 0) {
+              <span class="cart-count">{{ cartCount() }}</span>
+            }
+          </a>
+
+          <button class="btn btn-outline-danger" type="button" (click)="logout()">تسجيل خروج</button>
+        } @else {
+          <a class="btn btn-ghost cart-link" routerLink="/cart">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="20" r="1.5"></circle>
+              <circle cx="18" cy="20" r="1.5"></circle>
+              <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
+            </svg>
+            السلة
+            @if (cartCount() > 0) {
+              <span class="cart-count">{{ cartCount() }}</span>
+            }
+          </a>
+          <a class="btn btn-primary" routerLink="/login">تسجيل دخول</a>
+        }
+      </nav>
     </div>
   </header>
 
-  <!-- قسم عرض المنتجات (Product Grid) -->
-  <!-- قسم عرض المنتجات (Product Grid) -->
-  <main class="products-section">
+  <!-- البانر الرئيسي -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <h1>إلكترونيات بجودة مضمونة وأسعار واضحة</h1>
+        <p>اطلب هواتف وأجهزة وإكسسوارات من NovaCart، وتابع طلبك من حسابك حتى يصلك.</p>
+        <div class="hero-actions">
+          <button class="btn btn-light btn-lg" type="button" (click)="productsSection.scrollIntoView({ behavior: 'smooth', block: 'start' })">
+            تصفح المنتجات
+          </button>
+          @if (!isLoggedIn) {
+            <a class="btn btn-outline-light btn-lg" routerLink="/login">سجّل دخولك</a>
+          }
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-tile t1"><span>📱</span><small>هواتف</small></div>
+        <div class="hero-tile t2"><span>💻</span><small>لابتوب</small></div>
+        <div class="hero-tile t3"><span>🎧</span><small>سماعات</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- مميزات المتجر -->
+  <section class="perks" aria-label="مميزات المتجر">
+    <div class="perk">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"></path>
+        <circle cx="7" cy="18" r="1.6"></circle>
+        <circle cx="17" cy="18" r="1.6"></circle>
+      </svg>
+      <div>
+        <strong>شحن سريع</strong>
+        <span>توصيل لباب البيت</span>
+      </div>
+    </div>
+    <div class="perk">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6l-8-3Z"></path>
+        <path d="m9 12 2 2 4-4"></path>
+      </svg>
+      <div>
+        <strong>دفع آمن</strong>
+        <span>الدفع عند الاستلام متاح</span>
+      </div>
+    </div>
+    <div class="perk">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+        <path d="M3 4v5h5"></path>
+      </svg>
+      <div>
+        <strong>استرجاع سهل</strong>
+        <span>سياسة استبدال واضحة</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- المنتجات -->
+  <main class="products-section" #productsSection>
     <div class="section-header">
-      <h2>
-        @if (searchTerm.trim()) {
-          نتائج البحث ({{ filteredProducts.length }})
-        } @else {
-          المنتجات المميزة
+      <div>
+        <h2>
+          @if (searchTerm().trim()) {
+            نتائج البحث
+          } @else {
+            المنتجات
+          }
+        </h2>
+        @if (!isLoading() && !errorMessage()) {
+          <p class="results-count">{{ filteredProducts().length }} منتج</p>
         }
-      </h2>
+      </div>
+
+      <label class="sort">
+        <span>الترتيب</span>
+        <select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)">
+          <option value="default">الافتراضي</option>
+          <option value="price-asc">السعر: من الأقل للأعلى</option>
+          <option value="price-desc">السعر: من الأعلى للأقل</option>
+        </select>
+      </label>
     </div>
 
-    @if (isLoading) {
-      <div class="loading-state">
-        <p>جاري تحميل المنتجات...</p>
+    @if (categories().length > 0) {
+      <div class="categories-bar" role="group" aria-label="التصنيفات">
+        <button type="button" class="chip" [class.active]="selectedCategory() === null" (click)="selectCategory(null)">الكل</button>
+        @for (c of categories(); track c) {
+          <button type="button" class="chip" [class.active]="selectedCategory() === c" (click)="selectCategory(c)">{{ c }}</button>
+        }
       </div>
-    } @else if (errorMessage) {
-      <div class="error-state">
-        <p>{{ errorMessage }}</p>
-        <button type="button" (click)="loadProducts()">إعادة المحاولة</button>
+    }
+
+    @if (isLoading()) {
+      <div class="products-grid" aria-busy="true" aria-label="جاري تحميل المنتجات">
+        @for (s of skeletons; track $index) {
+          <div class="product-card skeleton">
+            <div class="product-media"></div>
+            <div class="sk-line w40"></div>
+            <div class="sk-line w80"></div>
+            <div class="sk-line w60"></div>
+            <div class="sk-btn"></div>
+          </div>
+        }
+      </div>
+    } @else if (errorMessage()) {
+      <div class="state-box">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="btn btn-primary" (click)="loadProducts()">إعادة المحاولة</button>
       </div>
     } @else {
       <div class="products-grid">
-        @for (p of filteredProducts; track p.id) {
-          <div class="product-card">
-            @if (p.categoryName) {
-              <span class="badge">{{ p.categoryName }}</span>
-            }
-            <h3>{{ p.name }}</h3>
-            @if (p.description) {
-              <p class="product-description">{{ p.description }}</p>
-            }
-            <p class="product-price">{{ p.price | currency }}</p>
-            <button class="add-btn" type="button" (click)="addToCart(p)">أضف للسلة</button>
-          </div>
-        } @empty {
-          <div class="empty-search">
-            <span class="empty-icon">🔍</span>
-            @if (searchTerm.trim()) {
-              <p>لا توجد منتجات تطابق بحثك "<strong>{{ searchTerm }}</strong>"</p>
-              <button type="button" class="reset-search-btn" (click)="clearSearch()">عرض كل المنتجات</button>
+        @for (p of filteredProducts(); track p.id) {
+          <article class="product-card">
+            @if (hasImage(p)) {
+              <img
+                class="product-media"
+                [src]="getImageUrl(p.imageUrl)"
+                [alt]="p.name"
+                (error)="onImageError(p)"
+                loading="lazy" />
             } @else {
-              <p>لا توجد منتجات متاحة حالياً.</p>
+              <div class="product-media placeholder" aria-hidden="true">🛍️</div>
+            }
+
+            <div class="product-body">
+              @if (p.categoryName) {
+                <span class="badge">{{ p.categoryName }}</span>
+              }
+              <h3>{{ p.name }}</h3>
+              @if (p.description) {
+                <p class="product-description">{{ p.description }}</p>
+              }
+              <p class="product-price">
+                <span class="amount">{{ p.price | number: '1.0-2' }}</span>
+                <span class="currency">ج.م</span>
+              </p>
+              <button class="add-btn" type="button" (click)="addToCart(p)">أضف إلى السلة</button>
+            </div>
+          </article>
+        } @empty {
+          <div class="state-box wide">
+            <p>
+              @if (hasFilters()) {
+                لا توجد منتجات تطابق اختيارك.
+              } @else {
+                لا توجد منتجات متاحة حالياً.
+              }
+            </p>
+            @if (hasFilters()) {
+              <button type="button" class="btn btn-primary" (click)="resetFilters()">عرض كل المنتجات</button>
             }
           </div>
         }
       </div>
     }
   </main>
+
+  <!-- رسالة تأكيد -->
+  @if (toastMessage()) {
+    <div class="toast" role="status">{{ toastMessage() }}</div>
+  }
+
+  <!-- الفوتر -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div>
+        <div class="logo logo-footer">
+          <span class="logo-mark" aria-hidden="true">N</span>
+          <span class="logo-text" dir="ltr">NovaCart</span>
+        </div>
+        <p class="footer-text">متجر إلكتروني للأجهزة والإكسسوارات، بأسعار واضحة وخدمة عملاء سريعة.</p>
+      </div>
+
+      <div>
+        <h4>روابط مهمة</h4>
+        <a routerLink="/about">معلومات عنا</a>
+        <a routerLink="/contact">اتصل بنا</a>
+        <a routerLink="/privacy">سياسة الخصوصية</a>
+      </div>
+
+      <div>
+        <h4>تابعنا</h4>
+        <a href="#">فيسبوك</a>
+        <a href="#">إنستجرام</a>
+        <a href="#">تويتر</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© {{ currentYear }} NovaCart. جميع الحقوق محفوظة.</div>
+  </footer>
 </div>

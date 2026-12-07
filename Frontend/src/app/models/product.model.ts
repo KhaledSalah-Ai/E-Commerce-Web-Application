@@ -6,6 +6,7 @@ export interface Product {
   stockQuantity: number;
   categoryId: number;
   categoryName?: string;
+  imageUrl?: string;
 }
 
 export interface CreateProduct {
@@ -14,6 +15,7 @@ export interface CreateProduct {
   price: number;
   stockQuantity: number;
   categoryId: number;
+  image?: File | null;
 }
 
 export interface UpdateProduct {

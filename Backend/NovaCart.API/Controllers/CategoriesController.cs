@@ -47,8 +47,8 @@ namespace NovaCart.API.Controllers
             return Ok(categoryDto);
         }
 
-        // 3. إضافة تصنيف جديد (POST: api/categories) - محمي بواسطة الـ JWT Token
-        [Authorize]
+        // 3. إضافة تصنيف جديد (POST: api/categories) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateCategoryDto createCategoryDto)
         {
@@ -68,8 +68,9 @@ namespace NovaCart.API.Controllers
 
             return CreatedAtAction(nameof(GetById), new { id = categoryDto.Id }, categoryDto);
         }
-        // 4. تحديث تصنيف موجود (PUT: api/categories/{id}) - محمي بواسطة الـ JWT Token
-        [Authorize]
+
+        // 4. تحديث تصنيف موجود (PUT: api/categories/{id}) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateCategoryDto updateCategoryDto)
         {
@@ -93,8 +94,8 @@ namespace NovaCart.API.Controllers
             return Ok(new { message = "Category updated successfully" });
         }
 
-        // 5. حذف تصنيف (DELETE: api/categories/{id}) - محمي بواسطة الـ JWT Token
-        [Authorize]
+        // 5. حذف تصنيف (DELETE: api/categories/{id}) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {

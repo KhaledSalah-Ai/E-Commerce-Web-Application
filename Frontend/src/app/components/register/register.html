@@ -1,38 +1,108 @@
-<div class="auth-container">
+<div class="auth-page" dir="rtl" lang="ar">
   <div class="auth-card">
-    <h2>إنشاء حساب جديد - NovaCart 🛍️</h2>
-    
-    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
-      
-      <div class="form-group">
-        <label>الاسم الأول:</label>
-        <input type="text" formControlName="firstName" placeholder="أدخل اسمك الأول" />
+    <div class="auth-header">
+      <div class="brand-logo">NovaCart</div>
+      <h2>إنشاء حساب جديد</h2>
+      <p>سجّل حسابك الآن لإتمام طلبك بسهولة</p>
+    </div>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="firstName">الاسم الأول</label>
+          <input
+            id="firstName"
+            type="text"
+            formControlName="firstName"
+            placeholder="أدخل اسمك الأول"
+            autocomplete="given-name"
+          />
+          <small
+            class="field-error"
+            *ngIf="registerForm.get('firstName')?.touched && registerForm.get('firstName')?.invalid"
+          >
+            الاسم الأول مطلوب.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="lastName">اسم العائلة</label>
+          <input
+            id="lastName"
+            type="text"
+            formControlName="lastName"
+            placeholder="أدخل اسم العائلة"
+            autocomplete="family-name"
+          />
+          <small
+            class="field-error"
+            *ngIf="registerForm.get('lastName')?.touched && registerForm.get('lastName')?.invalid"
+          >
+            اسم العائلة مطلوب.
+          </small>
+        </div>
       </div>
 
       <div class="form-group">
-        <label>اسم العائلة:</label>
-        <input type="text" formControlName="lastName" placeholder="أدخل اسم العائلة" />
+        <label for="email">البريد الإلكتروني</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="name@example.com"
+          autocomplete="email"
+        />
+        <small
+          class="field-error"
+          *ngIf="registerForm.get('email')?.touched && registerForm.get('email')?.invalid"
+        >
+          <span *ngIf="registerForm.get('email')?.errors?.['required']">البريد الإلكتروني مطلوب.</span>
+          <span *ngIf="registerForm.get('email')?.errors?.['email']">أدخل بريداً إلكترونياً صحيحاً.</span>
+        </small>
       </div>
 
       <div class="form-group">
-        <label>البريد الإلكتروني:</label>
-        <input type="email" formControlName="email" placeholder="name@example.com" />
+        <label for="password">كلمة المرور</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="••••••••"
+          autocomplete="new-password"
+        />
+        <small
+          class="field-error"
+          *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid"
+        >
+          <span *ngIf="registerForm.get('password')?.errors?.['required']">كلمة المرور مطلوبة.</span>
+          <span *ngIf="registerForm.get('password')?.errors?.['minlength']">
+            كلمة المرور يجب ألا تقل عن 6 أحرف.
+          </span>
+        </small>
       </div>
 
-      <div class="form-group">
-        <label>كلمة المرور:</label>
-        <input type="password" formControlName="password" placeholder="••••••••" />
-      </div>
-
-      <div *ngIf="errorMessage" class="error-msg">
+      <div class="alert-error" *ngIf="errorMessage">
         {{ errorMessage }}
       </div>
 
-      <button type="submit" [disabled]="registerForm.invalid" class="submit-btn">تسجيل حساب</button>
+      <button
+        type="submit"
+        class="submit-btn"
+        [disabled]="registerForm.invalid || isSubmitting"
+      >
+        {{ isSubmitting ? 'جاري إنشاء الحساب...' : 'تسجيل حساب' }}
+      </button>
     </form>
 
-    <p class="switch-auth">
-      لديك حساب بالفعل؟ <a routerLink="/login">سجل دخولك من هنا</a>
-    </p>
+    <div class="auth-footer">
+      <span>لديك حساب بالفعل؟</span>
+      <a [routerLink]="['/login']" [queryParams]="returnUrl ? { returnUrl } : null">
+        سجّل دخولك من هنا
+      </a>
+    </div>
+
+    <div class="back-home">
+      <a routerLink="/home">← العودة إلى الصفحة الرئيسية</a>
+    </div>
   </div>
 </div>
