@@ -1,5 +1,6 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -8,8 +9,8 @@ import { ProductService } from '../../services/product';
 import { AuthService } from '../../services/auth';
 import { Product } from '../../models/product.model';
 
-
 type SortOption = 'default' | 'price-asc' | 'price-desc';
+interface CategoryItem { id: number; name: string; }
 
 @Component({
   selector: 'app-home',
@@ -20,18 +21,19 @@ type SortOption = 'default' | 'price-asc' | 'price-desc';
 })
 export class Home implements OnInit {
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
   private readonly cartService = inject(CartService);
   private readonly authService = inject(AuthService);
   private readonly productService = inject(ProductService);
   private readonly destroyRef = inject(DestroyRef);
 
-private readonly apiBaseUrl = 'https://localhost:7053';
+  private readonly apiBaseUrl = 'https://localhost:7053';
   private toastTimer?: ReturnType<typeof setTimeout>;
 
-  // الاشتراك يُلغى تلقائياً عند تدمير الكومبوننت
   readonly cartCount = toSignal(this.cartService.cartCount$, { initialValue: 0 });
 
   readonly products = signal<Product[]>([]);
+  readonly categoryList = signal<CategoryItem[]>([]);
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
 
@@ -41,14 +43,46 @@ private readonly apiBaseUrl = 'https://localhost:7053';
 
   readonly toastMessage = signal('');
   readonly failedImages = signal<ReadonlySet<Product['id']>>(new Set());
+  readonly userMenuOpen = signal(false);
 
   readonly skeletons = Array.from({ length: 8 });
   readonly currentYear = new Date().getFullYear();
 
+  get isLoggedIn(): boolean {
+    return this.authService.isLoggedIn();
+  }
+
+  get isManager(): boolean {
+    return this.authService.hasRole?.('Manager') ?? this.authService.isManager?.() ?? false;
+  }
+
+  get userDisplayName(): string {
+    return this.authService.getUserEmail?.() ?? this.authService.userEmail ?? '';
+  }
+
+  get shortUserName(): string {
+    const raw = this.userDisplayName.trim();
+    if (!raw) return 'عميلنا';
+    const localPart = raw.includes('@') ? raw.split('@')[0] : raw;
+    return localPart.charAt(0).toUpperCase() + localPart.slice(1);
+  }
+
+  get userInitial(): string {
+    return (this.shortUserName.charAt(0) || 'N').toUpperCase();
+  }
+
+  private readonly categoryMap = computed(
+    () => new Map(this.categoryList().map(c => [c.id, c.name] as const))
+  );
+
+  categoryNameOf(p: Product): string {
+    return p.categoryName || this.categoryMap().get(p.categoryId) || '';
+  }
+
   readonly categories = computed(() => {
-    const names = this.products()
-      .map(p => p.categoryName)
-      .filter((name): name is string => !!name);
+    const fromApi = this.categoryList().map(c => c.name);
+    if (fromApi.length > 0) return fromApi;
+    const names = this.products().map(p => this.categoryNameOf(p)).filter(n => !!n);
     return [...new Set(names)];
   });
 
@@ -57,11 +91,12 @@ private readonly apiBaseUrl = 'https://localhost:7053';
     const category = this.selectedCategory();
 
     let result = this.products().filter(p => {
-      const matchesCategory = !category || p.categoryName === category;
+      const catName = this.categoryNameOf(p);
+      const matchesCategory = !category || catName === category;
       const matchesQuery =
         !query ||
         p.name.toLowerCase().includes(query) ||
-        (p.categoryName ?? '').toLowerCase().includes(query);
+        catName.toLowerCase().includes(query);
       return matchesCategory && matchesQuery;
     });
 
@@ -84,41 +119,51 @@ private readonly apiBaseUrl = 'https://localhost:7053';
     this.destroyRef.onDestroy(() => clearTimeout(this.toastTimer));
   }
 
-  get isLoggedIn(): boolean {
-    return this.authService.isLoggedIn();
-  }
-
-  get userDisplayName(): string {
-    return this.authService.getUserDisplayName();
-  }
-
-  get isManager(): boolean {
-    return this.authService.isManager();
-  }
-
   ngOnInit(): void {
     this.loadProducts();
+    this.loadCategories();
+  }
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.userMenuOpen()) {
+      this.userMenuOpen.set(false);
+    }
+  }
+
+  toggleUserMenu(): void {
+    this.userMenuOpen.update(v => !v);
+  }
+
+  closeUserMenu(): void {
+    this.userMenuOpen.set(false);
   }
 
   loadProducts(): void {
     this.isLoading.set(true);
     this.errorMessage.set('');
-
-    this.productService.getAll().subscribe({
+    this.productService.getProducts().subscribe({
       next: (data) => {
-        this.products.set(data);
+        this.products.set(data ?? []);
         this.isLoading.set(false);
       },
-      error: (err) => {
-        console.error('Error loading products:', err);
-        this.errorMessage.set('تعذر تحميل المنتجات من الخادم. تأكد من اتصالك وحاول مرة أخرى.');
+      error: () => {
+        this.errorMessage.set('تعذر تحميل المنتجات حالياً. تأكد من تشغيل السيرفر.');
         this.isLoading.set(false);
       }
     });
   }
 
-  selectCategory(category: string | null): void {
+  private loadCategories(): void {
+    this.http.get<CategoryItem[]>(`${this.apiBaseUrl}/api/Categories`).subscribe({
+      next: (data) => this.categoryList.set(data ?? []),
+      error: () => {}
+    });
+  }
+
+  pickCategory(category: string | null, section?: HTMLElement): void {
     this.selectedCategory.set(category);
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   clearSearch(): void {
@@ -128,40 +173,40 @@ private readonly apiBaseUrl = 'https://localhost:7053';
   resetFilters(): void {
     this.searchTerm.set('');
     this.selectedCategory.set(null);
+    this.sortBy.set('default');
+  }
+
+  hasImage(p: Product): boolean {
+    return !!p.imageUrl && !this.failedImages().has(p.id);
   }
 
   getImageUrl(imageUrl?: string): string {
-    if (!imageUrl) {
-      return '';
-    }
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    }
-    const normalizedPath = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`;
-    return `${this.apiBaseUrl}${normalizedPath}`;
+    if (!imageUrl) return '';
+    return imageUrl.startsWith('http') ? imageUrl : `${this.apiBaseUrl}${imageUrl}`;
   }
 
-  hasImage(product: Product): boolean {
-    return !!product.imageUrl && !this.failedImages().has(product.id);
+  onImageError(p: Product): void {
+    this.failedImages.update(set => {
+      const next = new Set(set);
+      next.add(p.id);
+      return next;
+    });
   }
 
-  onImageError(product: Product): void {
-    this.failedImages.update(current => new Set(current).add(product.id));
-  }
-
-  addToCart(product: Product): void {
-    this.cartService.addToCart(product as any);
-    this.showToast(`تمت إضافة "${product.name}" إلى السلة`);
+  addToCart(p: Product): void {
+    this.cartService.addToCart(p);
+    this.showToast(`تمت إضافة "${p.name}" إلى العربة`);
   }
 
   logout(): void {
+    this.closeUserMenu();
     this.authService.logout();
     this.router.navigate(['/login']);
   }
 
   private showToast(message: string): void {
-    clearTimeout(this.toastTimer);
     this.toastMessage.set(message);
-    this.toastTimer = setTimeout(() => this.toastMessage.set(''), 2500);
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastMessage.set(''), 2600);
   }
 }

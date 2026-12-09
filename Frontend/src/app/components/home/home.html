@@ -1,149 +1,134 @@
-<div class="home" dir="rtl" lang="ar">
+<div class="home" dir="rtl" lang="ar" translate="no">
 
-  <!-- شريط الإعلان -->
-  <div class="announce">
-    شحن مجاني على الطلبات فوق 1000 ج.م، والدفع عند الاستلام متاح
-  </div>
+  <header class="top-header">
+    <div class="header-main">
+      <div class="header-container">
+        <a class="logo" routerLink="/" (click)="pickCategory(null)" aria-label="NovaCart - الصفحة الرئيسية">
+          <span class="logo-mark" aria-hidden="true">N</span>
+          <span class="logo-text" dir="ltr">NovaCart</span>
+        </a>
 
-  <!-- شريط التنقل -->
-  <header class="navbar">
-    <div class="navbar-inner">
-      <a class="logo" routerLink="/" aria-label="NovaCart - الصفحة الرئيسية">
-        <span class="logo-mark" aria-hidden="true">N</span>
-        <span class="logo-text" dir="ltr">NovaCart</span>
-      </a>
+        <div class="search-box">
+          <input
+            type="search"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+            placeholder="ابحث عن منتج أو تصنيف..."
+            aria-label="بحث في المنتجات" />
+          @if (searchTerm().length > 0) {
+            <button type="button" class="clear-search-btn" (click)="clearSearch()" aria-label="مسح البحث">✕</button>
+          }
+          <span class="search-btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+          </span>
+        </div>
 
-      <div class="search-box" [class.has-value]="searchTerm().length > 0">
-        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="m20 20-3.5-3.5"></path>
-        </svg>
-        <input
-          type="search"
-          [ngModel]="searchTerm()"
-          (ngModelChange)="searchTerm.set($event)"
-          placeholder="ابحث عن منتج أو تصنيف"
-          aria-label="بحث في المنتجات" />
-        @if (searchTerm().length > 0) {
-          <button type="button" class="clear-search-btn" (click)="clearSearch()" aria-label="مسح البحث">✕</button>
-        }
-      </div>
+        <nav class="header-actions" aria-label="حسابي">
+          @if (isLoggedIn) {
+            <div class="user-menu-wrap" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="account-trigger"
+                (click)="toggleUserMenu()"
+                [attr.aria-expanded]="userMenuOpen()"
+                aria-haspopup="menu">
+                <span class="user-avatar" aria-hidden="true">{{ userInitial }}</span>
+                <span class="account-text">
+                  <span class="account-sub">{{ isManager ? 'مدير المتجر' : 'أهلاً بك' }}</span>
+                  <span class="account-main">{{ shortUserName }}</span>
+                </span>
+                <svg class="chevron-ico" [class.open]="userMenuOpen()" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+              </button>
 
-      <nav class="user-actions" aria-label="حسابي">
-        @if (isLoggedIn) {
-          <span class="welcome-text">مرحباً، {{ userDisplayName || 'عميلنا' }}</span>
+              @if (userMenuOpen()) {
+                <div class="user-dropdown" role="menu">
+                  <div class="dropdown-header">
+                    <strong>{{ shortUserName }}</strong>
+                    <span>{{ userDisplayName }}</span>
+                  </div>
 
-          @if (isManager) {
-            <a class="btn btn-primary" routerLink="/manager">لوحة الإدارة</a>
+                  @if (isManager) {
+                    <a class="dropdown-item manager-item" routerLink="/manager" (click)="closeUserMenu()" role="menuitem">
+                      لوحة الإدارة
+                    </a>
+                  }
+
+                  <a class="dropdown-item" routerLink="/my-orders" (click)="closeUserMenu()" role="menuitem">
+                    طلباتي
+                  </a>
+
+                  <div class="dropdown-divider"></div>
+
+                  <button type="button" class="dropdown-item danger" (click)="logout()" role="menuitem">
+                    تسجيل خروج
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <a class="account-link" routerLink="/login">
+              <span class="account-text">
+                <span class="account-sub">أهلاً، سجّل دخولك</span>
+                <span class="account-main">الحساب</span>
+              </span>
+            </a>
           }
 
-          <a class="btn btn-ghost" routerLink="/my-orders">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"></path>
-              <path d="m3 8 9 5 9-5M12 13v8"></path>
-            </svg>
-            طلباتي
+          <a class="cart-action" routerLink="/cart" aria-label="العربة">
+            <span class="cart-badge-wrap">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="20" r="1.5"></circle>
+                <circle cx="18" cy="20" r="1.5"></circle>
+                <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
+              </svg>
+              @if (cartCount() > 0) {
+                <span class="cart-count">{{ cartCount() }}</span>
+              }
+            </span>
+            <span class="cart-label">العربة</span>
           </a>
+        </nav>
+      </div>
+    </div>
 
-          <a class="btn btn-ghost cart-link" routerLink="/cart">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="9" cy="20" r="1.5"></circle>
-              <circle cx="18" cy="20" r="1.5"></circle>
-              <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
-            </svg>
-            السلة
-            @if (cartCount() > 0) {
-              <span class="cart-count">{{ cartCount() }}</span>
-            }
-          </a>
+    <div class="cat-strip">
+      <div class="cat-strip-inner">
+        <button
+          type="button"
+          class="cat-strip-item all-cats-btn"
+          [class.active]="selectedCategory() === null"
+          (click)="pickCategory(null, productsSection)">
+          ☰ جميع الأقسام
+        </button>
 
-          <button class="btn btn-outline-danger" type="button" (click)="logout()">تسجيل خروج</button>
-        } @else {
-          <a class="btn btn-ghost cart-link" routerLink="/cart">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="9" cy="20" r="1.5"></circle>
-              <circle cx="18" cy="20" r="1.5"></circle>
-              <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
-            </svg>
-            السلة
-            @if (cartCount() > 0) {
-              <span class="cart-count">{{ cartCount() }}</span>
-            }
-          </a>
-          <a class="btn btn-primary" routerLink="/login">تسجيل دخول</a>
+        @for (c of categories(); track c) {
+          <button
+            type="button"
+            class="cat-strip-item"
+            [class.active]="selectedCategory() === c"
+            (click)="pickCategory(c, productsSection)">
+            {{ c }}
+          </button>
         }
-      </nav>
+      </div>
     </div>
   </header>
 
-  <!-- البانر الرئيسي -->
-  <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-content">
-        <h1>إلكترونيات بجودة مضمونة وأسعار واضحة</h1>
-        <p>اطلب هواتف وأجهزة وإكسسوارات من NovaCart، وتابع طلبك من حسابك حتى يصلك.</p>
-        <div class="hero-actions">
-          <button class="btn btn-light btn-lg" type="button" (click)="productsSection.scrollIntoView({ behavior: 'smooth', block: 'start' })">
-            تصفح المنتجات
-          </button>
-          @if (!isLoggedIn) {
-            <a class="btn btn-outline-light btn-lg" routerLink="/login">سجّل دخولك</a>
-          }
-        </div>
-      </div>
-
-      <div class="hero-visual" aria-hidden="true">
-        <div class="hero-tile t1"><span>📱</span><small>هواتف</small></div>
-        <div class="hero-tile t2"><span>💻</span><small>لابتوب</small></div>
-        <div class="hero-tile t3"><span>🎧</span><small>سماعات</small></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- مميزات المتجر -->
-  <section class="perks" aria-label="مميزات المتجر">
-    <div class="perk">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"></path>
-        <circle cx="7" cy="18" r="1.6"></circle>
-        <circle cx="17" cy="18" r="1.6"></circle>
-      </svg>
-      <div>
-        <strong>شحن سريع</strong>
-        <span>توصيل لباب البيت</span>
-      </div>
-    </div>
-    <div class="perk">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6l-8-3Z"></path>
-        <path d="m9 12 2 2 4-4"></path>
-      </svg>
-      <div>
-        <strong>دفع آمن</strong>
-        <span>الدفع عند الاستلام متاح</span>
-      </div>
-    </div>
-    <div class="perk">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 12a9 9 0 1 0 3-6.7"></path>
-        <path d="M3 4v5h5"></path>
-      </svg>
-      <div>
-        <strong>استرجاع سهل</strong>
-        <span>سياسة استبدال واضحة</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- المنتجات -->
   <main class="products-section" #productsSection>
     <div class="section-header">
-      <div>
+      <div class="title-wrap">
         <h2>
           @if (searchTerm().trim()) {
             نتائج البحث
+          } @else if (selectedCategory()) {
+            {{ selectedCategory() }}
           } @else {
-            المنتجات
+            كل المنتجات
           }
         </h2>
         @if (!isLoading() && !errorMessage()) {
@@ -161,15 +146,6 @@
       </label>
     </div>
 
-    @if (categories().length > 0) {
-      <div class="categories-bar" role="group" aria-label="التصنيفات">
-        <button type="button" class="chip" [class.active]="selectedCategory() === null" (click)="selectCategory(null)">الكل</button>
-        @for (c of categories(); track c) {
-          <button type="button" class="chip" [class.active]="selectedCategory() === c" (click)="selectCategory(c)">{{ c }}</button>
-        }
-      </div>
-    }
-
     @if (isLoading()) {
       <div class="products-grid" aria-busy="true" aria-label="جاري تحميل المنتجات">
         @for (s of skeletons; track $index) {
@@ -185,27 +161,25 @@
     } @else if (errorMessage()) {
       <div class="state-box">
         <p>{{ errorMessage() }}</p>
-        <button type="button" class="btn btn-primary" (click)="loadProducts()">إعادة المحاولة</button>
+        <button type="button" class="add-btn state-retry-btn" (click)="loadProducts()">إعادة المحاولة</button>
       </div>
     } @else {
       <div class="products-grid">
         @for (p of filteredProducts(); track p.id) {
           <article class="product-card">
-            @if (hasImage(p)) {
-              <img
-                class="product-media"
-                [src]="getImageUrl(p.imageUrl)"
-                [alt]="p.name"
-                (error)="onImageError(p)"
-                loading="lazy" />
-            } @else {
-              <div class="product-media placeholder" aria-hidden="true">🛍️</div>
-            }
+            <div class="media-wrap">
+              @if (hasImage(p)) {
+                <img class="product-media" [src]="getImageUrl(p.imageUrl)" [alt]="p.name"
+                     (error)="onImageError(p)" loading="lazy" />
+              } @else {
+                <div class="product-media placeholder" aria-hidden="true">🛍️</div>
+              }
+              @if (categoryNameOf(p)) {
+                <span class="badge">{{ categoryNameOf(p) }}</span>
+              }
+            </div>
 
             <div class="product-body">
-              @if (p.categoryName) {
-                <span class="badge">{{ p.categoryName }}</span>
-              }
               <h3>{{ p.name }}</h3>
               @if (p.description) {
                 <p class="product-description">{{ p.description }}</p>
@@ -214,7 +188,7 @@
                 <span class="amount">{{ p.price | number: '1.0-2' }}</span>
                 <span class="currency">ج.م</span>
               </p>
-              <button class="add-btn" type="button" (click)="addToCart(p)">أضف إلى السلة</button>
+              <button class="add-btn" type="button" (click)="addToCart(p)">أضف إلى العربة</button>
             </div>
           </article>
         } @empty {
@@ -227,7 +201,7 @@
               }
             </p>
             @if (hasFilters()) {
-              <button type="button" class="btn btn-primary" (click)="resetFilters()">عرض كل المنتجات</button>
+              <button type="button" class="add-btn state-retry-btn" (click)="resetFilters()">عرض كل المنتجات</button>
             }
           </div>
         }
@@ -235,29 +209,25 @@
     }
   </main>
 
-  <!-- رسالة تأكيد -->
   @if (toastMessage()) {
     <div class="toast" role="status">{{ toastMessage() }}</div>
   }
 
-  <!-- الفوتر -->
   <footer class="site-footer">
     <div class="footer-grid">
       <div>
-        <div class="logo logo-footer">
+        <div class="logo">
           <span class="logo-mark" aria-hidden="true">N</span>
           <span class="logo-text" dir="ltr">NovaCart</span>
         </div>
-        <p class="footer-text">متجر إلكتروني للأجهزة والإكسسوارات، بأسعار واضحة وخدمة عملاء سريعة.</p>
+        <p class="footer-text">متجر إلكتروني متكامل، بأسعار واضحة وتجربة تسوق ودفع موثوقة.</p>
       </div>
-
       <div>
         <h4>روابط مهمة</h4>
         <a routerLink="/about">معلومات عنا</a>
         <a routerLink="/contact">اتصل بنا</a>
         <a routerLink="/privacy">سياسة الخصوصية</a>
       </div>
-
       <div>
         <h4>تابعنا</h4>
         <a href="#">فيسبوك</a>
