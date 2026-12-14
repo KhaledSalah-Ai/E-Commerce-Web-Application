@@ -1,117 +1,160 @@
 <div class="cart-page" dir="rtl" lang="ar">
-  <div class="cart-header">
-    <h1>🛒 سلة المشتريات</h1>
-    <a routerLink="/home" class="back-btn">← متابعة التسوق</a>
+  <!-- Header Banner -->
+  <div class="cart-hero">
+    <div class="cart-header">
+      <div>
+        <span class="brand-badge">NovaCart</span>
+        <h1>🛒 سلة المشتريات</h1>
+        <p class="subtitle">راجع منتجاتك وتحكم في الكميات قبل إتمام الطلب</p>
+      </div>
+      <a routerLink="/home" class="back-btn">← متابعة التسوق</a>
+    </div>
   </div>
 
-  @if (errorMessage) {
-    <div class="alert-error" style="margin-bottom: 16px; color: #b91c1c;">
-      {{ errorMessage }}
-    </div>
-  }
+  <div class="cart-container">
+    @if (errorMessage) {
+      <div class="alert-error" role="alert">
+        <span>!</span>
+        <span>{{ errorMessage }}</span>
+      </div>
+    }
 
-  @if (orderConfirmation) {
-    <div class="order-success-card" role="status">
-      <div class="success-icon">✅</div>
-      <h2>تم استلام طلبك بنجاح!</h2>
-      <p class="success-subtitle">شكراً لتسوقك مع NovaCart، تم تسجيل طلبك وتفريغ سلة المشتريات.</p>
+    @if (orderConfirmation) {
+      <div class="order-success-card" role="status">
+        <div class="success-top">
+          <div class="success-icon">✅</div>
+          <div>
+            <span class="success-tag">تأكيد الطلب</span>
+            <h2>تم استلام طلبك بنجاح!</h2>
+            <p class="success-subtitle">شكراً لتسوقك مع NovaCart، تم تسجيل طلبك وتفريغ سلة المشتريات.</p>
+          </div>
+        </div>
 
-      <div class="order-details">
-        <div class="detail-row">
-          <span>رقم الطلب:</span>
-          <strong>#{{ orderConfirmation.orderNumber }}</strong>
+        <div class="order-details">
+          <div class="detail-row">
+            <span>رقم الطلب:</span>
+            <strong>#{{ orderConfirmation.orderNumber }}</strong>
+          </div>
+          <div class="detail-row">
+            <span>عدد المنتجات:</span>
+            <strong>{{ orderConfirmation.itemCount }}</strong>
+          </div>
+          <div class="detail-row">
+            <span>الإجمالي النهائي:</span>
+            <strong class="highlight-amount">{{ orderConfirmation.totalAmount | currency }}</strong>
+          </div>
         </div>
-        <div class="detail-row">
-          <span>عدد المنتجات:</span>
-          <strong>{{ orderConfirmation.itemCount }}</strong>
-        </div>
-        <div class="detail-row">
-          <span>الإجمالي النهائي:</span>
-          <strong class="highlight-amount">{{ orderConfirmation.totalAmount | currency }}</strong>
+
+        @if (orderConfirmation.orderId) {
+          <div class="payment-panel">
+            <p class="payment-title">اختر طريقة الدفع المناسبة لك:</p>
+            <div class="gateway-group">
+              <label class="gateway-option" [class.active]="selectedGateway === 'Stripe'">
+                <input type="radio" name="gateway" value="Stripe" [(ngModel)]="selectedGateway" />
+                <span>Stripe (بطاقة دولية)</span>
+              </label>
+              <label class="gateway-option" [class.active]="selectedGateway === 'Paymob'">
+                <input type="radio" name="gateway" value="Paymob" [(ngModel)]="selectedGateway" />
+                <span>Paymob (مصر)</span>
+              </label>
+              <label class="gateway-option cod-option" [class.active]="selectedGateway === 'COD'">
+                <input type="radio" name="gateway" value="COD" [(ngModel)]="selectedGateway" />
+                <span>الدفع عند الاستلام (كاش)</span>
+              </label>
+            </div>
+
+            @if (selectedGateway === 'COD') {
+              <div class="cod-notice">
+                سيتم الدفع نقداً عند استلام الطلب من المندوب، ولا تحتاج إلى تحويل لبوابة دفع إلكترونية.
+              </div>
+              <button
+                type="button"
+                class="cod-confirm-btn"
+                [class.confirmed]="codConfirmed"
+                (click)="confirmCashOnDelivery()"
+              >
+                {{ codConfirmed ? '✓ تم تأكيد الدفع عند الاستلام' : 'تأكيد الدفع عند الاستلام' }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="checkout-btn"
+                [disabled]="isRedirectingToPayment"
+                (click)="payOrderNow()"
+              >
+                {{ isRedirectingToPayment ? 'جاري التحويل لبوابة الدفع...' : 'ادفع الآن أونلاين' }}
+              </button>
+            }
+          </div>
+        }
+
+        <div class="success-actions">
+          <a routerLink="/my-orders" class="shop-now-btn">عرض طلباتي</a>
+          <a routerLink="/home" class="secondary-link-btn">متابعة التسوق</a>
         </div>
       </div>
+    } @else if (items.length > 0) {
+      <div class="cart-layout">
+        <div class="cart-items">
+          <div class="items-section-header">
+            <h2>المنتجات المختارة</h2>
+            <span class="items-count-badge">{{ items.length }} منتج</span>
+          </div>
 
-      @if (orderConfirmation.orderId) {
-        <div style="margin: 20px 0; padding: 14px; border: 1px solid #e5e7eb; border-radius: 8px;">
-          <p style="margin-bottom: 10px; font-weight: 600;">اختر وسيلة الدفع الإلكتروني:</p>
-          <div style="display: flex; gap: 16px; justify-content: center; margin-bottom: 14px;">
-            <label style="cursor: pointer;">
-              <input type="radio" name="gateway" value="Stripe" [(ngModel)]="selectedGateway" />
-              Stripe (بطاقة دولية)
-            </label>
-            <label style="cursor: pointer;">
-              <input type="radio" name="gateway" value="Paymob" [(ngModel)]="selectedGateway" />
-              Paymob (مصر)
-            </label>
+          @for (item of items; track item.product.id) {
+            <div class="cart-item">
+              @if (item.product.imageUrl) {
+                <img
+                  [src]="'https://localhost:7053' + item.product.imageUrl"
+                  [alt]="item.product.name"
+                  class="product-image"
+                />
+              }
+              <div class="item-info">
+                <h3>{{ item.product.name }}</h3>
+                <p class="item-price">سعر الوحدة: {{ item.product.price | currency }}</p>
+              </div>
+              <div class="qty-controls">
+                <button type="button" (click)="decrease(item.product.id)" aria-label="تقليل الكمية">-</button>
+                <span>{{ item.quantity }}</span>
+                <button type="button" (click)="increase(item.product.id)" aria-label="زيادة الكمية">+</button>
+              </div>
+              <div class="item-subtotal">
+                {{ (item.product.price * item.quantity) | currency }}
+              </div>
+              <button type="button" class="remove-btn" (click)="remove(item.product.id)" aria-label="حذف">🗑️</button>
+            </div>
+          }
+        </div>
+
+        <aside class="cart-summary">
+          <h2>ملخص الطلب</h2>
+          <div class="summary-row">
+            <span>عدد العناصر:</span>
+            <span>{{ items.length }}</span>
+          </div>
+          <div class="summary-row total-row">
+            <span>الإجمالي الكلي:</span>
+            <strong>{{ total | currency }}</strong>
           </div>
           <button
             type="button"
             class="checkout-btn"
-            [disabled]="isRedirectingToPayment"
-            (click)="payOrderNow()"
+            [disabled]="isProcessing"
+            (click)="checkout()"
           >
-            {{ isRedirectingToPayment ? 'جاري التحويل لبوابة الدفع...' : 'ادفع الآن أونلاين' }}
+            {{ isProcessing ? 'جاري إتمام الطلب...' : 'إتمام الشراء' }}
           </button>
-        </div>
-      }
-
-      <div style="display: flex; gap: 12px; justify-content: center;">
-        <a routerLink="/my-orders" class="shop-now-btn">عرض طلباتي</a>
-        <a routerLink="/home" class="back-btn">متابعة التسوق</a>
+          <button type="button" class="clear-btn" (click)="clear()">إفراغ السلة</button>
+        </aside>
       </div>
-    </div>
-  } @else if (items.length > 0) {
-    <div class="cart-layout">
-      <div class="cart-items">
-        @for (item of items; track item.product.id) {
-          <div class="cart-item">
-            @if (item.product.imageUrl) {
-              <img
-                [src]="'https://localhost:7053' + item.product.imageUrl"
-                [alt]="item.product.name"
-                class="product-image"
-              />
-            }
-            <div class="item-info">
-              <h3>{{ item.product.name }}</h3>
-              <p class="item-price">{{ item.product.price | currency }}</p>
-            </div>
-            <div class="qty-controls">
-              <button type="button" (click)="decrease(item.product.id)">-</button>
-              <span>{{ item.quantity }}</span>
-              <button type="button" (click)="increase(item.product.id)">+</button>
-            </div>
-            <div class="item-subtotal">
-              {{ (item.product.price * item.quantity) | currency }}
-            </div>
-            <button type="button" class="remove-btn" (click)="remove(item.product.id)" aria-label="حذف">🗑️</button>
-          </div>
-        }
+    } @else {
+      <div class="empty-cart">
+        <span class="empty-emoji">🛍️</span>
+        <h2>سلة المشتريات فارغة حالياً</h2>
+        <p>أضف بعض المنتجات الرائعة من المتجر لتظهر هنا.</p>
+        <a routerLink="/home" class="shop-now-btn">تصفح المنتجات</a>
       </div>
-
-      <div class="cart-summary">
-        <h2>ملخص الطلب</h2>
-        <div class="summary-row">
-          <span>الإجمالي الكلي:</span>
-          <strong>{{ total | currency }}</strong>
-        </div>
-        <button
-          type="button"
-          class="checkout-btn"
-          [disabled]="isProcessing"
-          (click)="checkout()"
-        >
-          {{ isProcessing ? 'جاري إتمام الطلب...' : 'إتمام الشراء' }}
-        </button>
-        <button type="button" class="clear-btn" (click)="clear()">إفراغ السلة</button>
-      </div>
-    </div>
-  } @else {
-    <div class="empty-cart">
-      <span class="empty-emoji">🛍️</span>
-      <h2>سلة المشتريات فارغة حالياً</h2>
-      <p>أضف بعض المنتجات الرائعة من المتجر لتظهر هنا.</p>
-      <a routerLink="/home" class="shop-now-btn">تصفح المنتجات</a>
-    </div>
-  }
+    }
+  </div>
 </div>

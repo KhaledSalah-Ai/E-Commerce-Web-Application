@@ -1,7 +1,9 @@
 ﻿using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using NovaCart.Application.DTOs;
 using NovaCart.Application.Interfaces;
 using NovaCart.Domain.Entities;
@@ -14,20 +16,177 @@ namespace NovaCart.API.Controllers
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly UserManager<ApplicationUser>? _userManager;
 
-        public OrdersController(IUnitOfWork unitOfWork, IMapper mapper)
+        public OrdersController(
+            IUnitOfWork unitOfWork,
+            IMapper mapper,
+            UserManager<ApplicationUser>? userManager = null)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
+            _userManager = userManager;
         }
 
-        // 1. جلب كل الطلبات (GET: api/orders) - يمكن جعله متاحاً للمديرين فقط لاحقاً
+        private string? GetCurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
+        private bool IsCurrentUserManager() => User.IsInRole("Manager");
+
+        private async Task PopulateCustomerInfoAsync(IEnumerable<OrderDto> orderDtos)
+        {
+            if (_userManager == null) return;
+
+            var list = orderDtos.ToList();
+            if (list.Count == 0) return;
+
+            var userIds = list
+                .Select(o => o.UserId)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct()
+                .ToList();
+
+            if (userIds.Count == 0) return;
+
+            try
+            {
+                var users = await _userManager.Users
+                    .AsNoTracking()
+                    .Where(u => userIds.Contains(u.Id))
+                    .ToListAsync();
+
+                var usersById = users.ToDictionary(u => u.Id);
+
+                foreach (var dto in list)
+                {
+                    if (!string.IsNullOrWhiteSpace(dto.UserId) && usersById.TryGetValue(dto.UserId, out var user))
+                    {
+                        var fullName = $"{user.FirstName} {user.LastName}".Trim();
+                        dto.CustomerName = !string.IsNullOrWhiteSpace(fullName)
+                            ? fullName
+                            : (user.UserName ?? user.Email);
+                        dto.CustomerEmail = user.Email;
+                    }
+                }
+            }
+            catch
+            {
+                // عدم إسقاط الطلب بالكامل في حال تعذر جلب بيانات العميل الإضافية
+            }
+        }
+
+        private async Task PopulateOrderItemsDetailsAsync(IEnumerable<OrderDto> orderDtos)
+        {
+            var list = orderDtos.ToList();
+            if (list.Count == 0) return;
+
+            var productIds = list
+                .SelectMany(o => o.OrderItems ?? new List<OrderItemDto>())
+                .Select(i => i.ProductId)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (productIds.Count == 0) return;
+
+            try
+            {
+                var allProducts = await _unitOfWork.Products.GetAllAsync();
+                var productsById = allProducts
+                    .Where(p => productIds.Contains(p.Id))
+                    .ToDictionary(p => p.Id);
+
+                foreach (var orderDto in list)
+                {
+                    if (orderDto.OrderItems == null) continue;
+
+                    foreach (var item in orderDto.OrderItems)
+                    {
+                        if (productsById.TryGetValue(item.ProductId, out var product))
+                        {
+                            if (string.IsNullOrWhiteSpace(item.ProductName))
+                            {
+                                item.ProductName = product.Name;
+                            }
+
+                            if (string.IsNullOrWhiteSpace(item.ProductImageUrl))
+                            {
+                                item.ProductImageUrl = product.ImageUrl;
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // عدم إسقاط الطلب في حال تعذر تحميل بيانات المنتجات الإضافية
+            }
+        }
+
+        private static OrderDto BuildOrderDtoManual(
+            Order order,
+            Dictionary<int, Product> productsById,
+            ApplicationUser? user)
+        {
+            var fullName = user is null ? null : $"{user.FirstName} {user.LastName}".Trim();
+
+            return new OrderDto
+            {
+                Id = order.Id,
+                UserId = order.UserId,
+                CustomerName = !string.IsNullOrWhiteSpace(fullName)
+                    ? fullName
+                    : (user?.UserName ?? user?.Email),
+                CustomerEmail = user?.Email,
+                TotalAmount = order.TotalAmount,
+                OrderStatus = order.OrderStatus,
+                ShippingAddress = order.ShippingAddress,
+                CreatedAt = order.CreatedAt,
+                OrderItems = (order.OrderItems ?? new List<OrderItem>()).Select(oi =>
+                {
+                    productsById.TryGetValue(oi.ProductId, out var prod);
+                    return new OrderItemDto
+                    {
+                        ProductId = oi.ProductId,
+                        ProductName = prod?.Name,
+                        ProductImageUrl = prod?.ImageUrl,
+                        UnitPrice = oi.UnitPrice,
+                        Quantity = oi.Quantity
+                    };
+                }).ToList()
+            };
+        }
+
+        // 1A. جلب طلبات المستخدم الحالي فقط (GET: api/orders/my)
         [Authorize]
+        [HttpGet("my")]
+        public async Task<IActionResult> GetMyOrders()
+        {
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { message = "User identifier not found in token." });
+            }
+
+            var orders = await _unitOfWork.Orders.GetAllAsync();
+            var userOrders = orders
+                .Where(o => o.UserId == userId)
+                .OrderByDescending(o => o.CreatedAt);
+
+            var orderDtos = _mapper.Map<List<OrderDto>>(userOrders);
+            await PopulateOrderItemsDetailsAsync(orderDtos);
+            await PopulateCustomerInfoAsync(orderDtos);
+            return Ok(orderDtos);
+        }
+
+        // 1B. جلب كل الطلبات (GET: api/orders) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
             var orders = await _unitOfWork.Orders.GetAllAsync();
-            var orderDtos = _mapper.Map<IEnumerable<OrderDto>>(orders);
+            var ordered = orders.OrderByDescending(o => o.CreatedAt);
+            var orderDtos = _mapper.Map<List<OrderDto>>(ordered);
+            await PopulateOrderItemsDetailsAsync(orderDtos);
+            await PopulateCustomerInfoAsync(orderDtos);
             return Ok(orderDtos);
         }
 
@@ -42,7 +201,15 @@ namespace NovaCart.API.Controllers
                 return NotFound(new { message = "Order not found" });
             }
 
+            var userId = GetCurrentUserId();
+            if (!IsCurrentUserManager() && order.UserId != userId)
+            {
+                return Forbid();
+            }
+
             var orderDto = _mapper.Map<OrderDto>(order);
+            await PopulateOrderItemsDetailsAsync([orderDto]);
+            await PopulateCustomerInfoAsync([orderDto]);
             return Ok(orderDto);
         }
 
@@ -56,59 +223,100 @@ namespace NovaCart.API.Controllers
                 return BadRequest(new { message = "Invalid order data. Order must contain at least one item." });
             }
 
-            // استخراج معرف المستخدم الحالي من الـ JWT Token
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            var order = _mapper.Map<Order>(createOrderDto);
-            order.UserId = userId;
-            order.OrderStatus = "Pending";
-            order.CreatedAt = DateTime.UtcNow;
-
-            decimal totalAmount = 0;
-            order.OrderItems.Clear();
-
-            foreach (var itemDto in createOrderDto.OrderItems)
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId))
             {
-                var product = await _unitOfWork.Products.GetByIdAsync(itemDto.ProductId);
-                if (product == null)
-                {
-                    return BadRequest(new { message = $"Product with ID {itemDto.ProductId} not found." });
-                }
-
-                if (product.StockQuantity < itemDto.Quantity)
-                {
-                    return BadRequest(new { message = $"Insufficient stock for product: {product.Name}" });
-                }
-
-                // خصم الكمية من مخزون المنتج
-                product.StockQuantity -= itemDto.Quantity;
-                _unitOfWork.Products.Update(product);
-
-                var orderItem = new OrderItem
-                {
-                    ProductId = product.Id,
-                    UnitPrice = product.Price,
-                    Quantity = itemDto.Quantity
-                };
-
-                order.OrderItems.Add(orderItem);
-                totalAmount += product.Price * itemDto.Quantity;
+                return Unauthorized(new { message = "User identifier not found in token." });
             }
 
-            order.TotalAmount = totalAmount;
+            try
+            {
+                var order = new Order
+                {
+                    UserId = userId,
+                    ShippingAddress = string.IsNullOrWhiteSpace(createOrderDto.ShippingAddress)
+                        ? "Default Address"
+                        : createOrderDto.ShippingAddress.Trim(),
+                    OrderStatus = "Pending",
+                    CreatedAt = DateTime.UtcNow,
+                    OrderItems = new List<OrderItem>()
+                };
 
-            await _unitOfWork.Orders.AddAsync(order);
-            await _unitOfWork.CompleteAsync();
+                decimal totalAmount = 0;
+                var loadedProducts = new Dictionary<int, Product>();
 
-            var orderDto = _mapper.Map<OrderDto>(order);
-            return CreatedAtAction(nameof(GetById), new { id = orderDto.Id }, orderDto);
+                foreach (var itemDto in createOrderDto.OrderItems)
+                {
+                    var product = await _unitOfWork.Products.GetByIdAsync(itemDto.ProductId);
+                    if (product == null)
+                    {
+                        return BadRequest(new { message = $"Product with ID {itemDto.ProductId} not found." });
+                    }
+
+                    if (product.StockQuantity < itemDto.Quantity)
+                    {
+                        return BadRequest(new { message = $"Insufficient stock for product: {product.Name}" });
+                    }
+
+                    product.StockQuantity -= itemDto.Quantity;
+                    _unitOfWork.Products.Update(product);
+                    loadedProducts[product.Id] = product;
+
+                    var orderItem = new OrderItem
+                    {
+                        ProductId = product.Id,
+                        UnitPrice = product.Price,
+                        Quantity = itemDto.Quantity,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    order.OrderItems.Add(orderItem);
+                    totalAmount += product.Price * itemDto.Quantity;
+                }
+
+                order.TotalAmount = totalAmount;
+
+                await _unitOfWork.Orders.AddAsync(order);
+                await _unitOfWork.CompleteAsync();
+
+                ApplicationUser? user = null;
+                if (_userManager != null)
+                {
+                    try
+                    {
+                        user = await _userManager.FindByIdAsync(userId);
+                    }
+                    catch
+                    {
+                        user = null;
+                    }
+                }
+
+                var orderDto = BuildOrderDtoManual(order, loadedProducts, user);
+                return CreatedAtAction(nameof(GetById), new { id = orderDto.Id }, orderDto);
+            }
+            catch (DbUpdateException dbEx)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Database error while creating order.",
+                    detail = dbEx.InnerException?.Message ?? dbEx.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Unexpected error while creating order.",
+                    detail = ex.InnerException?.Message ?? ex.Message
+                });
+            }
         }
 
-        
-        // 4. تحديث حالة الطلب فقط (PUT: api/orders/{id}/status) - متاح للـ Manager فقط
-        [Authorize(Roles = "Manager")]
-        [HttpPut("{id}/status")]
-        public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] string newStatus)
+        // 4. تأكيد الدفع عند الاستلام (POST: api/orders/{id}/confirm-cod)
+        [Authorize]
+        [HttpPost("{id}/confirm-cod")]
+        public async Task<IActionResult> ConfirmCashOnDelivery(int id)
         {
             var order = await _unitOfWork.Orders.GetByIdAsync(id);
             if (order == null)
@@ -116,14 +324,58 @@ namespace NovaCart.API.Controllers
                 return NotFound(new { message = "Order not found" });
             }
 
-            order.OrderStatus = newStatus;
+            var userId = GetCurrentUserId();
+            if (!IsCurrentUserManager() && order.UserId != userId)
+            {
+                return Forbid();
+            }
+
+            if (order.OrderStatus == "Cancelled")
+            {
+                return BadRequest(new { message = "Cannot confirm payment for a cancelled order." });
+            }
+
+            if (string.IsNullOrWhiteSpace(order.OrderStatus))
+            {
+                order.OrderStatus = "Pending";
+            }
+
             _unitOfWork.Orders.Update(order);
             await _unitOfWork.CompleteAsync();
 
-            return Ok(new { message = $"Order status updated to '{newStatus}' successfully" });
+            return Ok(new
+            {
+                orderId = order.Id,
+                paymentMethod = "COD",
+                orderStatus = order.OrderStatus,
+                message = "Cash on delivery confirmed successfully."
+            });
         }
 
-        // 5. إلغاء الطلب (DELETE أو Cancel: api/orders/{id}/cancel) - بديل آمن للحذف
+        // 5. تحديث حالة الطلب فقط (PUT: api/orders/{id}/status) - متاح للـ Manager فقط
+        [Authorize(Roles = "Manager")]
+        [HttpPut("{id}/status")]
+        public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] string newStatus)
+        {
+            if (string.IsNullOrWhiteSpace(newStatus))
+            {
+                return BadRequest(new { message = "Order status is required." });
+            }
+
+            var order = await _unitOfWork.Orders.GetByIdAsync(id);
+            if (order == null)
+            {
+                return NotFound(new { message = "Order not found" });
+            }
+
+            order.OrderStatus = newStatus.Trim();
+            _unitOfWork.Orders.Update(order);
+            await _unitOfWork.CompleteAsync();
+
+            return Ok(new { message = $"Order status updated to '{order.OrderStatus}' successfully" });
+        }
+
+        // 6. إلغاء الطلب (DELETE: api/orders/{id}/cancel) - بديل آمن للحذف
         [Authorize]
         [HttpDelete("{id}/cancel")]
         public async Task<IActionResult> CancelOrder(int id)
@@ -134,12 +386,17 @@ namespace NovaCart.API.Controllers
                 return NotFound(new { message = "Order not found" });
             }
 
+            var userId = GetCurrentUserId();
+            if (!IsCurrentUserManager() && order.UserId != userId)
+            {
+                return Forbid();
+            }
+
             if (order.OrderStatus == "Cancelled")
             {
                 return BadRequest(new { message = "Order is already cancelled." });
             }
 
-            // إعادة المنتجات للمخزون عند إلغاء الطلب
             if (order.OrderItems != null)
             {
                 foreach (var item in order.OrderItems)

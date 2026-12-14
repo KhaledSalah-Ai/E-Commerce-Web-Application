@@ -1,17 +1,11 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { CreateProduct, Product, UpdateProduct } from '../../models/product.model';
 import { ProductService } from '../../services/product';
 import { CategoryDto, CategoryService } from '../../services/category';
 import { AuthService } from '../../services/auth';
-
-export interface OrderItemDto {
-  productId: number;
-  productName?: string;
-  quantity: number;
-}
 
 export interface ManagerOrderDto {
   id: number;
@@ -22,7 +16,6 @@ export interface ManagerOrderDto {
   customerName?: string;
   customerEmail?: string;
   userId?: number | string;
-  items?: OrderItemDto[];
 }
 
 export interface ManagerUserDto {
@@ -34,9 +27,6 @@ export interface ManagerUserDto {
   isActive?: boolean;
   createdAt?: string;
 }
-
-interface ProductStat { id: number; name: string; quantity: number; orders: number; }
-interface CustomerStat { key: string; name: string; orders: number; cancelled: number; spent: number; }
 
 @Component({
   selector: 'app-manager-dashboard',
@@ -56,7 +46,8 @@ export class ManagerDashboard implements OnInit, OnDestroy {
 
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
 
-  activeTab: 'products' | 'categories' | 'orders' | 'users' | 'insights' = 'products';
+  activeTab: 'products' | 'categories' | 'orders' | 'users' = 'products';
+  showLowStockPanel = false;
   isManager = false;
 
   // المنتجات
@@ -68,6 +59,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
   loadingProducts = true;
   readonly lowStockThreshold = 5;
   deletingProductId: number | null = null;
+  savingProductId: number | null = null;
 
   newProduct: CreateProduct = {
     name: '',
@@ -121,13 +113,6 @@ export class ManagerDashboard implements OnInit, OnDestroy {
   usersUnavailable = false;
   userSearch = '';
 
-  // المؤشرات
-  topProducts: ProductStat[] = [];
-  topCustomers: CustomerStat[] = [];
-  topCancellers: CustomerStat[] = [];
-  hasItemsData = false;
-  private customerStatsMap = new Map<string, CustomerStat>();
-
   // رسائل الحالة
   message = '';
   errorMessage = '';
@@ -144,6 +129,10 @@ export class ManagerDashboard implements OnInit, OnDestroy {
     );
   }
 
+  get lowStockProducts(): Product[] {
+    return this.products.filter((p) => Number(p.stockQuantity) <= this.lowStockThreshold);
+  }
+
   get filteredOrders(): ManagerOrderDto[] {
     const q = this.orderSearch.trim().toLowerCase();
     return this.orders.filter((o) => {
@@ -155,7 +144,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
   }
 
   get lowStockCount(): number {
-    return this.products.filter((p) => p.stockQuantity <= this.lowStockThreshold).length;
+    return this.lowStockProducts.length;
   }
 
   get pendingOrdersCount(): number {
@@ -178,6 +167,24 @@ export class ManagerDashboard implements OnInit, OnDestroy {
     return this.statusClasses[status] ?? 'badge-neutral';
   }
 
+  // ================== تفاعل بطاقات الإحصائيات ==================
+  onStatCardClick(card: 'products' | 'categories' | 'pendingOrders' | 'lowStock'): void {
+    if (card === 'products') {
+      this.activeTab = 'products';
+      this.showLowStockPanel = false;
+    } else if (card === 'categories') {
+      this.activeTab = 'categories';
+      this.showLowStockPanel = false;
+    } else if (card === 'pendingOrders') {
+      this.activeTab = 'orders';
+      this.orderFilter = 'Pending';
+      this.showLowStockPanel = false;
+    } else if (card === 'lowStock') {
+      this.activeTab = 'products';
+      this.showLowStockPanel = true;
+    }
+  }
+
   // ================== دورة الحياة ==================
   ngOnInit(): void {
     this.isManager = this.authService.isManager();
@@ -196,6 +203,25 @@ export class ManagerDashboard implements OnInit, OnDestroy {
   private getAuthHeaders(): HttpHeaders {
     const token = localStorage.getItem('token');
     return new HttpHeaders({ Authorization: token ? `Bearer ${token}` : '' });
+  }
+
+  private extractApiError(err: unknown, fallback: string): string {
+    if (err instanceof HttpErrorResponse) {
+      const body = err.error;
+      if (typeof body === 'string' && body.trim()) return body;
+      if (body?.message) return body.message;
+      if (body?.title) return body.title;
+      if (body?.errors && typeof body.errors === 'object') {
+        const messages = Object.values(body.errors)
+          .flat()
+          .filter((m): m is string => typeof m === 'string');
+        if (messages.length > 0) return messages.join(' | ');
+      }
+      if (err.status === 401 || err.status === 403) {
+        return 'ليس لديك صلاحية تنفيذ هذا الإجراء. تأكد من تسجيل الدخول بحساب مدير.';
+      }
+    }
+    return fallback;
   }
 
   private clearAlerts(): void {
@@ -234,9 +260,9 @@ export class ManagerDashboard implements OnInit, OnDestroy {
         this.products = data;
         this.loadingProducts = false;
       },
-      error: () => {
+      error: (err) => {
         this.loadingProducts = false;
-        this.showError('تعذر تحميل قائمة المنتجات.');
+        this.showError(this.extractApiError(err, 'تعذر تحميل قائمة المنتجات.'));
       }
     });
   }
@@ -256,14 +282,23 @@ export class ManagerDashboard implements OnInit, OnDestroy {
       this.showError('يرجى إدخال اسم المنتج واختيار التصنيف.');
       return;
     }
-    if (this.newProduct.price < 0 || this.newProduct.stockQuantity < 0) {
+    if (Number(this.newProduct.price) < 0 || Number(this.newProduct.stockQuantity) < 0) {
       this.showError('السعر والكمية يجب ألا يكونا أقل من صفر.');
       return;
     }
 
     this.clearAlerts();
     this.isSubmitting = true;
-    this.productService.create(this.newProduct, this.selectedImageFile).subscribe({
+    const payload: CreateProduct = {
+      ...this.newProduct,
+      name: this.newProduct.name.trim(),
+      description: this.newProduct.description?.trim() ?? '',
+      price: Number(this.newProduct.price),
+      stockQuantity: Number(this.newProduct.stockQuantity),
+      categoryId: Number(this.newProduct.categoryId)
+    };
+
+    this.productService.create(payload, this.selectedImageFile).subscribe({
       next: (created) => {
         this.products = [created, ...this.products];
         this.isSubmitting = false;
@@ -272,7 +307,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSubmitting = false;
-        this.showError(err?.error?.message || 'حدث خطأ أثناء إضافة المنتج. تأكد من صلاحية المدير.');
+        this.showError(this.extractApiError(err, 'حدث خطأ أثناء إضافة المنتج. تأكد من صلاحية المدير.'));
       }
     });
   }
@@ -295,32 +330,81 @@ export class ManagerDashboard implements OnInit, OnDestroy {
     this.clearAlerts();
     this.deletingProductId = null;
     this.editingProductId = product.id;
+    const resolvedCategoryId =
+      product.categoryId ||
+      this.categories.find((c) => c.name === product.categoryName)?.id ||
+      (this.categories[0]?.id ?? 0);
+
     this.editProductModel = {
       name: product.name,
-      description: product.description,
-      price: product.price,
-      stockQuantity: product.stockQuantity,
-      categoryId: product.categoryId
+      description: product.description ?? '',
+      price: Number(product.price),
+      stockQuantity: Number(product.stockQuantity),
+      categoryId: Number(resolvedCategoryId)
     };
   }
 
   cancelEditProduct(): void {
     this.editingProductId = null;
+    this.savingProductId = null;
   }
 
   saveProductUpdate(id: number): void {
-    if (!this.editProductModel.name.trim()) {
+    if (this.savingProductId === id) return;
+
+    const trimmedName = (this.editProductModel.name ?? '').trim();
+    const numericPrice = Number(this.editProductModel.price);
+    const numericStock = Number(this.editProductModel.stockQuantity);
+    const numericCategoryId = Number(this.editProductModel.categoryId);
+
+    if (!trimmedName) {
       this.showError('اسم المنتج لا يمكن أن يكون فارغاً.');
       return;
     }
+    if (!numericCategoryId) {
+      this.showError('يرجى اختيار تصنيف صحيح للمنتج.');
+      return;
+    }
+    if (Number.isNaN(numericPrice) || numericPrice < 0 || Number.isNaN(numericStock) || numericStock < 0) {
+      this.showError('السعر والكمية يجب أن يكونا رقماً أكبر من أو يساوي صفر.');
+      return;
+    }
+
+    const existing = this.products.find((p) => p.id === id);
+    const updatePayload: UpdateProduct & { id?: number } = {
+      id,
+      name: trimmedName,
+      description: (this.editProductModel.description ?? existing?.description ?? '').trim(),
+      price: numericPrice,
+      stockQuantity: numericStock,
+      categoryId: numericCategoryId
+    };
+
     this.clearAlerts();
-    this.productService.update(id, this.editProductModel).subscribe({
-      next: () => {
+    this.savingProductId = id;
+
+    this.productService.update(id, updatePayload).subscribe({
+      next: (updatedFromApi) => {
+        this.savingProductId = null;
         this.editingProductId = null;
-        this.loadProducts();
-        this.showSuccess('تم تحديث بيانات المنتج.');
+
+        this.products = this.products.map((p) => {
+          if (p.id !== id) return p;
+          const merged: Product = {
+            ...p,
+            ...updatePayload,
+            ...(updatedFromApi && typeof updatedFromApi === 'object' ? updatedFromApi : {}),
+            categoryName: this.categoryName(numericCategoryId)
+          };
+          return merged;
+        });
+
+        this.showSuccess('تم تحديث بيانات المنتج بنجاح.');
       },
-      error: (err) => this.showError(err?.error?.message || 'فشل تحديث المنتج.')
+      error: (err) => {
+        this.savingProductId = null;
+        this.showError(this.extractApiError(err, 'فشل تحديث المنتج.'));
+      }
     });
   }
 
@@ -334,7 +418,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.deletingProductId = null;
-        this.showError(err?.error?.message || 'فشل حذف المنتج.');
+        this.showError(this.extractApiError(err, 'فشل حذف المنتج.'));
       }
     });
   }
@@ -348,7 +432,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
           this.newProduct.categoryId = data[0].id;
         }
       },
-      error: () => this.showError('تعذر تحميل التصنيفات.')
+      error: (err) => this.showError(this.extractApiError(err, 'تعذر تحميل التصنيفات.'))
     });
   }
 
@@ -372,7 +456,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
           this.newCategoryDescription = '';
           this.showSuccess('تمت إضافة التصنيف.');
         },
-        error: (err) => this.showError(err?.error?.message || 'فشل إضافة التصنيف.')
+        error: (err) => this.showError(this.extractApiError(err, 'فشل إضافة التصنيف.'))
       });
   }
 
@@ -386,7 +470,6 @@ export class ManagerDashboard implements OnInit, OnDestroy {
   }
 
   loadUsers(): void {
-    // مهم: لازم الـ API يرجّع مستخدمين هذا المدير فقط (الفلترة على السيرفر وليس هنا)
     this.http
       .get<ManagerUserDto[]>(`${this.apiBaseUrl}/api/Users`, { headers: this.getAuthHeaders() })
       .subscribe({
@@ -409,80 +492,8 @@ export class ManagerDashboard implements OnInit, OnDestroy {
           user.isActive = next;
           this.showSuccess(next ? 'تم تفعيل المستخدم.' : 'تم إيقاف المستخدم.');
         },
-        error: (err) => this.showError(err?.error?.message || 'فشل تحديث حالة المستخدم.')
+        error: (err) => this.showError(this.extractApiError(err, 'فشل تحديث حالة المستخدم.'))
       });
-  }
-
-  userStats(u: ManagerUserDto): CustomerStat | undefined {
-    return (
-      this.customerStatsMap.get(String(u.id)) ??
-      this.customerStatsMap.get(u.email ?? '') ??
-      this.customerStatsMap.get(u.fullName ?? '')
-    );
-  }
-
-  // ================== المؤشرات ==================
-  private computeInsights(): void {
-    const products = new Map<number, ProductStat>();
-    const customers = new Map<string, CustomerStat>();
-    this.hasItemsData = this.orders.some((o) => (o.items?.length ?? 0) > 0);
-
-    for (const o of this.orders) {
-      const cancelled = o.orderStatus === 'Cancelled';
-      const key = String(o.userId ?? o.customerEmail ?? o.customerName ?? '');
-
-      if (key) {
-        const s = customers.get(key) ?? {
-          key,
-          name: o.customerName || o.customerEmail || `مستخدم #${o.userId}`,
-          orders: 0,
-          cancelled: 0,
-          spent: 0
-        };
-        s.orders++;
-        if (cancelled) s.cancelled++;
-        else s.spent += o.totalAmount ?? 0;
-        customers.set(key, s);
-        // نخزّن نفس الإحصائية تحت الإيميل والاسم لسهولة الربط بجدول المستخدمين
-        if (o.customerEmail) customers.set(o.customerEmail, s);
-        if (o.customerName) customers.set(o.customerName, s);
-      }
-
-      if (!cancelled) {
-        for (const it of o.items ?? []) {
-          const p = products.get(it.productId) ?? {
-            id: it.productId,
-            name:
-              it.productName ||
-              this.products.find((x) => x.id === it.productId)?.name ||
-              `منتج #${it.productId}`,
-            quantity: 0,
-            orders: 0
-          };
-          p.quantity += it.quantity;
-          p.orders++;
-          products.set(it.productId, p);
-        }
-      }
-    }
-
-    this.customerStatsMap = customers;
-    const unique = [...new Set(customers.values())];
-
-    this.topProducts = [...products.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 5);
-    this.topCustomers = [...unique].sort((a, b) => b.orders - a.orders).slice(0, 5);
-    this.topCancellers = unique
-      .filter((c) => c.cancelled > 0)
-      .sort((a, b) => b.cancelled - a.cancelled || b.cancelled / b.orders - a.cancelled / a.orders)
-      .slice(0, 5);
-  }
-
-  barWidth(value: number, max: number): number {
-    return max > 0 ? Math.round((value / max) * 100) : 0;
-  }
-
-  cancelRate(c: CustomerStat): number {
-    return c.orders ? Math.round((c.cancelled / c.orders) * 100) : 0;
   }
 
   // ================== الطلبات ==================
@@ -493,7 +504,6 @@ export class ManagerDashboard implements OnInit, OnDestroy {
         next: (data) => {
           this.orders = data;
           this.ordersUnavailable = false;
-          this.computeInsights();
         },
         error: () => (this.ordersUnavailable = true)
       });
@@ -509,12 +519,11 @@ export class ManagerDashboard implements OnInit, OnDestroy {
         next: () => {
           const order = this.orders.find((o) => o.id === orderId);
           if (order) order.orderStatus = newStatus;
-          this.computeInsights();
           this.showSuccess(`تم تحديث حالة الطلب #${orderId} إلى «${this.statusLabel(newStatus)}».`);
         },
         error: (err) => {
-          this.loadOrders(); // إعادة القائمة لحالتها الفعلية في الخادم
-          this.showError(err?.error?.message || 'فشل تحديث حالة الطلب.');
+          this.loadOrders();
+          this.showError(this.extractApiError(err, 'فشل تحديث حالة الطلب.'));
         }
       });
   }

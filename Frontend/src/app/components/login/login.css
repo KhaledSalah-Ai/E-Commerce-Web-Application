@@ -1,154 +1,305 @@
+:host {
+  --navy-950: #050c1a;
+  --navy-900: #0a1730;
+  --gold-400: #e7c657;
+  --gold-500: #d4af37;
+  --gold-600: #b8932a;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --danger: #dc2626;
+  display: block;
+}
+
+* { box-sizing: border-box; }
+
 .auth-page {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   min-height: 100vh;
-  background-color: #f8fafc;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
-  color: #1e293b;
+  display: grid;
+  place-items: center;
+  padding: 28px 20px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 15% 10%, #eef1f7, transparent 50%),
+    radial-gradient(circle at 90% 90%, #e4e8f0, transparent 50%),
+    #dfe3ec;
 }
 
-.auth-card {
+/* ===== الكارت الكبير ===== */
+.card {
   width: 100%;
-  max-width: 420px;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 32px 28px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  border: 1px solid #e2e8f0;
+  max-width: 1120px;
+  min-height: 640px;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr; /* الفورم | الصورة */
+  gap: 8px;
+  padding: 14px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #eceef3 0%, #f1eedf 55%, #f5e9ac 100%);
+  box-shadow: 0 40px 90px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+  animation: rise .6s ease both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
 }
 
-.auth-header {
-  text-align: center;
-  margin-bottom: 24px;
+/* ===== الفورم ===== */
+.form-side {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 34px 12px;
 }
 
-.brand-logo {
-  display: inline-block;
-  font-size: 24px;
+.brand-pill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  font-size: 15px;
   font-weight: 800;
-  color: #2563eb;
-  background: #eff6ff;
-  padding: 6px 16px;
+  color: var(--navy-950);
+  text-decoration: none;
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
   border-radius: 999px;
-  margin-bottom: 12px;
+}
+.logo-mark {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--navy-950);
+  color: var(--gold-400);
+  font-size: 13px;
+  font-weight: 900;
 }
 
-.auth-header h2 {
-  margin: 0 0 6px;
-  font-size: 24px;
-  color: #0f172a;
+.form-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 0;
 }
 
-.auth-header p {
-  margin: 0;
-  font-size: 14px;
-  color: #64748b;
-}
+.head { text-align: center; margin-bottom: 24px; }
+.head h1 { margin: 0 0 6px; font-size: 26px; font-weight: 800; color: var(--navy-950); }
+.head p  { margin: 0; font-size: 13.5px; color: var(--muted); }
 
-.form-group {
-  margin-bottom: 18px;
-}
+/* ===== الحقول ===== */
+.field { margin-bottom: 14px; }
 
-.form-group label {
+label {
   display: block;
   margin-bottom: 6px;
-  font-size: 14px;
+  padding-inline: 6px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #334155;
 }
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.label-row label { margin: 0; }
 
-.form-group input {
+.input-box { position: relative; display: flex; align-items: center; }
+
+.input-box input {
   width: 100%;
-  padding: 11px 14px;
-  font-size: 15px;
+  height: 46px;
+  padding: 0 46px;
   font-family: inherit;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  box-sizing: border-box;
-  outline: none;
-  background: #ffffff;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.form-group input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-
-.field-error {
-  display: block;
-  margin-top: 6px;
-  font-size: 12.5px;
-  color: #dc2626;
-}
-
-.alert-error {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  border-radius: 10px;
-  padding: 10px 14px;
   font-size: 14px;
-  margin-bottom: 16px;
-  text-align: center;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid rgba(15, 23, 42, 0.07);
+  border-radius: 999px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.input-box input::placeholder { color: #94a3b8; }
+.input-box input:hover { border-color: rgba(15, 23, 42, 0.16); }
+.input-box input:focus {
+  background: #fff;
+  border-color: var(--gold-500);
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.2);
 }
 
+/* إصلاح autofill بتاع Chrome */
+.input-box input:-webkit-autofill,
+.input-box input:-webkit-autofill:hover,
+.input-box input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  caret-color: var(--ink);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* أيقونة الحقل على اليمين (جهة الليبل)، والعين على الشمال */
+.icon {
+  position: absolute;
+  right: 16px;
+  width: 19px;
+  height: 19px;
+  color: #94a3b8;
+  pointer-events: none;
+  transition: color .2s;
+}
+.input-box:focus-within .icon { color: var(--gold-600); }
+
+.toggle-pass {
+  position: absolute;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: color .2s, background .2s;
+}
+.toggle-pass svg { width: 19px; height: 19px; }
+.toggle-pass:hover { color: var(--navy-950); background: rgba(15, 23, 42, 0.06); }
+
+.field.invalid .input-box input { border-color: var(--danger); background: #fff5f5; }
+.field.invalid .input-box input:focus { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14); }
+.error { display: block; margin-top: 5px; padding-inline: 8px; font-size: 12px; color: var(--danger); }
+
+.link { font-size: 12.5px; font-weight: 600; color: var(--gold-600); text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.link.strong { font-weight: 800; margin-inline-start: 4px; }
+.link.muted { color: var(--muted); font-weight: 500; }
+
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 16px;
+}
+.alert svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* ===== الزر ===== */
 .submit-btn {
   width: 100%;
-  padding: 12px;
-  font-size: 16px;
-  font-weight: 700;
+  height: 48px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   font-family: inherit;
-  color: #ffffff;
-  background-color: #2563eb;
-  border: none;
-  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy-950);
+  background: linear-gradient(135deg, #f0cf5f, var(--gold-500));
+  border: 0;
+  border-radius: 999px;
   cursor: pointer;
-  transition: background-color 0.2s, opacity 0.2s;
+  box-shadow: 0 12px 26px rgba(212, 175, 55, 0.38);
+  transition: transform .18s, filter .18s, opacity .2s;
+}
+.submit-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
+.submit-btn:active:not(:disabled) { transform: translateY(0); }
+.submit-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+.spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(5, 12, 26, .25);
+  border-top-color: var(--navy-950);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== فاصل + سوشيال ===== */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(15, 23, 42, 0.12);
 }
 
-.submit-btn:hover:not(:disabled) {
-  background-color: #1d4ed8;
+.socials { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.social-btn {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px solid rgba(15, 23, 42, 0.07);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .2s, transform .18s;
+}
+.social-btn:hover { background: #fff; transform: translateY(-1px); }
+.social-btn svg { width: 18px; height: 18px; }
+
+/* ===== الفوتر ===== */
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
-.submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+/* ===== جهة الصورة ===== */
+.visual-side {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--navy-950);
 }
-
-.auth-footer {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #e2e8f0;
-  text-align: center;
-  font-size: 14px;
-  color: #64748b;
+.visual-side img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform .6s ease;
 }
+.card:hover .visual-side img { transform: scale(1.03); }
 
-.auth-footer a {
-  color: #2563eb;
-  font-weight: 700;
-  text-decoration: none;
-  margin-inline-start: 4px;
+/* ===== التجاوب ===== */
+@media (max-width: 960px) {
+  .card { grid-template-columns: 1fr; min-height: 0; }
+  .visual-side { display: none; }
 }
-
-.auth-footer a:hover {
-  text-decoration: underline;
-}
-
-.back-home {
-  margin-top: 12px;
-  text-align: center;
-}
-
-.back-home a {
-  font-size: 13px;
-  color: #64748b;
-  text-decoration: none;
-}
-
-.back-home a:hover {
-  color: #0f172a;
+@media (max-width: 480px) {
+  .auth-page { padding: 0; }
+  .card { border-radius: 0; min-height: 100vh; padding: 8px; }
+  .form-side { padding: 16px 16px 10px; }
 }

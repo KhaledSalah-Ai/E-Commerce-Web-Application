@@ -1,0 +1,209 @@
+<div class="details-page" dir="rtl" lang="ar" translate="no">
+  <header class="details-header">
+    <div class="details-container header-row">
+      <a class="logo" routerLink="/home" aria-label="NovaCart - الصفحة الرئيسية">
+        <span class="logo-mark" aria-hidden="true">N</span>
+        <span class="logo-text" dir="ltr">NovaCart</span>
+      </a>
+
+      <nav class="header-nav" aria-label="التنقل السريع">
+        <a class="nav-link" routerLink="/home">الرئيسية</a>
+        <a class="cart-link" routerLink="/cart" aria-label="العربة">
+          <span>العربة</span>
+          @if (cartCount() > 0) {
+            <span class="cart-badge">{{ cartCount() }}</span>
+          }
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="details-container main-content">
+    <div class="top-breadcrumb-row">
+      <button type="button" class="back-btn" (click)="goBack()">
+        <span aria-hidden="true">→</span>
+        <span>العودة إلى المنتجات</span>
+      </button>
+    </div>
+
+    @if (isLoading()) {
+      <div class="detail-card skeleton-card" aria-busy="true">
+        <div class="sk-media"></div>
+        <div class="sk-info">
+          <div class="sk-line w30"></div>
+          <div class="sk-line w70"></div>
+          <div class="sk-line w90"></div>
+          <div class="sk-line w40"></div>
+          <div class="sk-btn"></div>
+        </div>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="state-box">
+        <p>{{ errorMessage() }}</p>
+        <div class="state-actions">
+          <button type="button" class="gold-btn" routerLink="/home">تصفح المنتجات</button>
+        </div>
+      </div>
+    } @else if (product(); as p) {
+      <section class="detail-card" aria-label="تفاصيل المنتج">
+        <div class="media-pane">
+          @if (hasImage()) {
+            <img [src]="getImageUrl(p.imageUrl)" [alt]="p.name" (error)="onImageError()" />
+          } @else {
+            <div class="media-placeholder" aria-hidden="true">🛍️</div>
+          }
+        </div>
+
+        <div class="info-pane">
+          <div class="meta-top">
+            @if (resolvedCategoryName()) {
+              <a class="category-chip" routerLink="/home">{{ resolvedCategoryName() }}</a>
+            }
+
+            <div class="rating-summary" aria-label="متوسط التقييم">
+              <span class="star-gold">★</span>
+              <strong>{{ averageRating() }}</strong>
+              <span class="reviews-count">({{ reviews().length }} تقييم)</span>
+            </div>
+          </div>
+
+          <h1 class="product-title">{{ p.name }}</h1>
+
+          @if (p.description) {
+            <p class="product-desc">{{ p.description }}</p>
+          }
+
+          <div class="stock-row">
+            @if (p.stockQuantity > 0) {
+              <span class="stock-badge in-stock">متوفر في المخزون ({{ p.stockQuantity }})</span>
+            } @else {
+              <span class="stock-badge out-of-stock">غير متوفر حالياً</span>
+            }
+          </div>
+
+          <div class="price-box">
+            <span class="price-amount">{{ p.price | number: '1.0-2' }}</span>
+            <span class="price-currency">ج.م</span>
+          </div>
+
+          <div class="purchase-row">
+            @if (p.stockQuantity > 0) {
+              <div class="qty-box" aria-label="الكمية">
+                <button
+                  type="button"
+                  class="qty-btn"
+                  (click)="decreaseQty()"
+                  [disabled]="quantity() <= 1"
+                  aria-label="تقليل الكمية">−</button>
+                <span class="qty-value">{{ quantity() }}</span>
+                <button
+                  type="button"
+                  class="qty-btn"
+                  (click)="increaseQty()"
+                  [disabled]="quantity() >= maxQuantity()"
+                  aria-label="زيادة الكمية">+</button>
+              </div>
+            }
+
+            <button
+              type="button"
+              class="gold-btn add-cart-btn"
+              [disabled]="isOutOfStock()"
+              (click)="addToCart()">
+              {{ isOutOfStock() ? 'نفدت الكمية' : 'أضف إلى العربة' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- قسم تقييمات العملاء -->
+      <section class="reviews-section" aria-label="تقييمات العملاء">
+        <div class="reviews-header">
+          <div>
+            <h2>تقييمات العملاء</h2>
+            <p class="reviews-sub">آراء العملاء وتجربتهم مع هذا المنتج</p>
+          </div>
+
+          <div class="rating-pill">
+            <span class="star-gold">★</span>
+            <strong>{{ averageRating() }} / 5</strong>
+            <span class="pill-count">({{ reviews().length }})</span>
+          </div>
+        </div>
+
+        <div class="reviews-grid">
+          <form class="review-form-card" (ngSubmit)="submitReview()">
+            <h3>أضف تقييمك</h3>
+
+            <label class="field-label">
+              <span>الاسم</span>
+              <input
+                type="text"
+                [ngModel]="reviewerName()"
+                (ngModelChange)="reviewerName.set($event)"
+                name="reviewerName"
+                placeholder="اكتب اسمك" />
+            </label>
+
+            <div class="field-label">
+              <span>التقييم</span>
+              <div class="star-picker" role="radiogroup" aria-label="اختر التقييم من 1 إلى 5">
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                  <button
+                    type="button"
+                    class="star-btn"
+                    [class.active]="star <= reviewRating()"
+                    (click)="setRating(star)"
+                    [attr.aria-label]="'تقييم ' + star + ' من 5'">
+                    ★
+                  </button>
+                }
+              </div>
+            </div>
+
+            <label class="field-label">
+              <span>تعليقك</span>
+              <textarea
+                rows="3"
+                [ngModel]="reviewComment()"
+                (ngModelChange)="reviewComment.set($event)"
+                name="reviewComment"
+                placeholder="شاركنا رأيك في جودة المنتج وسرعة التوصيل..."></textarea>
+            </label>
+
+            @if (reviewError()) {
+              <p class="form-error">{{ reviewError() }}</p>
+            }
+
+            <button type="submit" class="gold-btn submit-review-btn">إرسال التقييم</button>
+          </form>
+
+          <div class="reviews-list">
+            @for (rev of reviews(); track rev.id) {
+              <article class="review-item">
+                <div class="review-top">
+                  <div class="review-meta-info">
+                    <strong class="review-author">{{ rev.author }}</strong>
+                    <span class="review-date">{{ rev.date }}</span>
+                  </div>
+                  <div class="review-stars" [attr.aria-label]="rev.rating + ' من 5 نجوم'">
+                    @for (s of starsArray(rev.rating); track s) {
+                      <span class="star-gold">★</span>
+                    }
+                  </div>
+                </div>
+                <p class="review-comment">{{ rev.comment }}</p>
+              </article>
+            } @empty {
+              <div class="empty-reviews">لا توجد تقييمات بعد. كن أول من يقيّم هذا المنتج!</div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+  </main>
+
+  @if (toastMessage()) {
+    <div class="toast" role="status">{{ toastMessage() }}</div>
+  }
+</div>

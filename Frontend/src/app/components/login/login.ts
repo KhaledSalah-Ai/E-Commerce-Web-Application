@@ -15,6 +15,7 @@ export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   errorMessage = '';
   isSubmitting = false;
+  showPassword = false;
   returnUrl = '/home';
 
   constructor(
@@ -34,6 +35,11 @@ export class LoginComponent implements OnInit {
     if (paramUrl && paramUrl.startsWith('/')) {
       this.returnUrl = paramUrl;
     }
+  }
+
+  isInvalid(name: string): boolean {
+    const c = this.loginForm.get(name);
+    return !!c && c.invalid && (c.touched || c.dirty);
   }
 
   onSubmit() {
@@ -59,5 +65,10 @@ export class LoginComponent implements OnInit {
           err.error?.message || 'حدث خطأ أثناء تسجيل الدخول، تأكد من البريد الإلكتروني وكلمة المرور.';
       }
     });
+  }
+
+  socialLogin(provider: 'google' | 'apple') {
+    // TODO: اربطها بالـ backend (OAuth) لما يكون جاهز
+    console.log('Social login:', provider);
   }
 }

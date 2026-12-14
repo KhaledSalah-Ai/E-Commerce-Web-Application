@@ -8,29 +8,28 @@ namespace NovaCart.Application.Mappings
     {
         public MappingProfile()
         {
-            // تحويل الـ Category إلى CategoryDto والعكس
+            // Category
             CreateMap<Category, CategoryDto>().ReverseMap();
-
-            // تحويل الـ CreateCategoryDto إلى Category الأصلية عند الإضافة
             CreateMap<CreateCategoryDto, Category>();
 
-            // تحويل الـ Product إلى ProductDto والعكس
+            // Product
             CreateMap<Product, ProductDto>()
-                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : string.Empty));
-
-            // تحويل الـ CreateProductDto إلى Product الأصلية عند الإضافة
+                .ForMember(dest => dest.CategoryName,
+                    opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : string.Empty));
             CreateMap<CreateProductDto, Product>();
 
-            // تحويل الـ Order إلى OrderDto والعكس
-            CreateMap<Order, OrderDto>().ReverseMap();
+            // Order -> OrderDto (اتجاه واحد فقط لتجنب تعارض Navigation Properties)
+            CreateMap<Order, OrderDto>();
 
-            // تحويل الـ OrderItem إلى OrderItemDto والعكس (مع جلب اسم المنتج تلقائياً)
+            // OrderItem -> OrderItemDto (اتجاه واحد فقط)
             CreateMap<OrderItem, OrderItemDto>()
-                .ForMember(dest => dest.ProductName, opt => opt.MapFrom(src => src.Product != null ? src.Product.Name : string.Empty))
-                .ReverseMap();
+                .ForMember(dest => dest.ProductName,
+                    opt => opt.MapFrom(src => src.Product != null ? src.Product.Name : string.Empty));
 
-            // تحويل CreateOrderDto إلى Order Entity
-            CreateMap<CreateOrderDto, Order>();
+            // CreateOrderDto -> Order (تجاهل OrderItems لأننا نبنيها يدوياً في الكنترولر)
+            CreateMap<CreateOrderDto, Order>()
+                .ForMember(dest => dest.OrderItems, opt => opt.Ignore());
+
             CreateMap<CreateOrderItemDto, OrderItem>();
         }
     }

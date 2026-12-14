@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { OrderService, OrderResponse } from '../../services/order.service';
@@ -8,7 +8,7 @@ import { PaymentService } from '../../services/payment';
 @Component({
   selector: 'app-my-orders',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, DatePipe, RouterLink, FormsModule],
+  imports: [CommonModule, DatePipe, RouterLink, FormsModule],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.css'
 })
@@ -22,6 +22,8 @@ export class MyOrders implements OnInit {
   selectedGateway: 'Stripe' | 'Paymob' = 'Stripe';
   errorMessage = '';
   actionMessage = '';
+
+  private readonly apiBaseUrl = 'https://localhost:7053';
 
   constructor(
     private orderService: OrderService,
@@ -44,7 +46,7 @@ export class MyOrders implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.orderService.getOrders().subscribe({
+    this.orderService.getMyOrders().subscribe({
       next: (data) => {
         this.isLoading = false;
         this.orders = [...data].sort(
@@ -145,14 +147,74 @@ export class MyOrders implements OnInit {
     });
   }
 
+  getPrimaryItem(order: OrderResponse): any {
+    return order?.orderItems && order.orderItems.length > 0 ? order.orderItems[0] : null;
+  }
+
+  getItemName(item: any): string {
+    if (!item) return 'منتج غير محدد';
+    return item.productName || item.name || (item.productId ? `منتج #${item.productId}` : 'منتج');
+  }
+
+  getProductImageUrl(item: any): string | null {
+    const rawUrl = item?.productImageUrl || item?.imageUrl || item?.product?.imageUrl;
+    if (!rawUrl) return null;
+    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+      return rawUrl;
+    }
+    return `${this.apiBaseUrl}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+  }
+
+  getTotalItemsCount(order: OrderResponse): number {
+    if (!order?.orderItems || order.orderItems.length === 0) return 0;
+    return order.orderItems.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0);
+  }
+
+  getExtraItemsCount(order: OrderResponse): number {
+    if (!order?.orderItems || order.orderItems.length <= 1) return 0;
+    return order.orderItems.length - 1;
+  }
+
+  getTotalOrdersAmount(): number {
+    return this.orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+  }
+
+  getStatusLabel(status: string | null | undefined): string {
+    switch (status?.trim().toLowerCase()) {
+      case 'pending':
+        return 'قيد الانتظار';
+      case 'confirmed':
+      case 'paid':
+      case 'completed':
+        return 'مؤكد / مدفوع';
+      case 'processing':
+        return 'قيد التجهيز';
+      case 'shipped':
+        return 'تم الشحن';
+      case 'delivered':
+        return 'تم التوصيل';
+      case 'cancelled':
+      case 'canceled':
+        return 'ملغي';
+      default:
+        return status || 'غير محدد';
+    }
+  }
+
   getStatusClass(status: string): string {
-    switch (status?.toLowerCase()) {
+    switch (status?.trim().toLowerCase()) {
       case 'pending':
         return 'status-pending';
+      case 'processing':
+      case 'shipped':
+        return 'status-processing';
       case 'completed':
+      case 'confirmed':
+      case 'paid':
       case 'delivered':
         return 'status-completed';
       case 'cancelled':
+      case 'canceled':
         return 'status-cancelled';
       default:
         return 'status-default';

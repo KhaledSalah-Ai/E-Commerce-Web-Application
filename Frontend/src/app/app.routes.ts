@@ -10,13 +10,13 @@ import { MyOrders } from './components/my-orders/my-orders';
 import { ManagerDashboard } from './components/manager-dashboard/manager-dashboard';
 import { PaymentSuccess } from './components/payment-success/payment-success';
 import { PaymentCancel } from './components/payment-cancel/payment-cancel';
+import { ProductDetails } from './components/product-details/product-details';
 
 export const routes: Routes = [
-  // أول ما المشروع يفتح (مسار فارغ)، يتم تحويله أوتوماتيك إلى الـ home
   { path: '', redirectTo: 'home', pathMatch: 'full' },
 
-  // مسارات الصفحات
   { path: 'home', component: Home },
+  { path: 'products/:id', component: ProductDetails },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: Register },
   { path: 'about', component: About },
@@ -28,6 +28,5 @@ export const routes: Routes = [
   { path: 'payment-success', component: PaymentSuccess },
   { path: 'payment-cancel', component: PaymentCancel },
 
-  // (اختياري) لو كتب أي مسار مش موجود، يرجعه للـ home أو الـ login
   { path: '**', redirectTo: 'home' }
 ];

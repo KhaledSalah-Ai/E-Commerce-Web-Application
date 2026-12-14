@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NovaCart.Application.DTOs.Payments;
 using NovaCart.Application.Interfaces;
@@ -37,6 +39,41 @@ namespace NovaCart.API.Controllers
             }
 
             return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPost("{orderId:int}/confirm-online")]
+        public async Task<IActionResult> ConfirmOnlinePayment(
+            int orderId,
+            [FromQuery] string? gateway = null,
+            [FromQuery] string? txId = null)
+        {
+            var order = await _unitOfWork.Orders.GetByIdAsync(orderId);
+            if (order is null)
+            {
+                return NotFound(new { message = "Order not found." });
+            }
+
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!User.IsInRole("Manager") && order.UserId != currentUserId)
+            {
+                return Forbid();
+            }
+
+            if (string.Equals(order.OrderStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+            {
+                order.OrderStatus = "Processing";
+                _unitOfWork.Orders.Update(order);
+                await _unitOfWork.CompleteAsync();
+            }
+
+            return Ok(new
+            {
+                orderId = order.Id,
+                orderStatus = order.OrderStatus,
+                gateway,
+                txId
+            });
         }
 
         [HttpPost("{gatewayName}/webhook")]
@@ -86,7 +123,6 @@ namespace NovaCart.API.Controllers
                 {
                     if (webhookResult.IsPaymentSucceeded)
                     {
-                        // Idempotency: لا نحدّث إلا إذا كان الطلب لا يزال Pending
                         if (string.Equals(order.OrderStatus, "Pending", StringComparison.OrdinalIgnoreCase))
                         {
                             order.OrderStatus = "Processing";

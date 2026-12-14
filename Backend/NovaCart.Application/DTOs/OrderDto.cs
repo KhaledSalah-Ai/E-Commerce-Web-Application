@@ -5,6 +5,7 @@
     {
         public int ProductId { get; set; }
         public string? ProductName { get; set; }
+        public string? ProductImageUrl { get; set; }
         public decimal UnitPrice { get; set; }
         public int Quantity { get; set; }
     }
@@ -14,6 +15,8 @@
     {
         public int Id { get; set; }
         public string UserId { get; set; } = string.Empty;
+        public string? CustomerName { get; set; }
+        public string? CustomerEmail { get; set; }
         public decimal TotalAmount { get; set; }
         public string OrderStatus { get; set; } = string.Empty;
         public string ShippingAddress { get; set; } = string.Empty;
@@ -30,7 +33,6 @@
 
     public class CreateOrderDto
     {
-        
         public string ShippingAddress { get; set; } = string.Empty;
         public List<CreateOrderItemDto> OrderItems { get; set; } = new();
     }

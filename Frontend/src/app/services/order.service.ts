@@ -51,6 +51,12 @@ export class OrderService {
     });
   }
 
+  getMyOrders(): Observable<OrderResponse[]> {
+    return this.http.get<OrderResponse[]>(`${this.apiUrl}/my`, {
+      headers: this.getAuthHeaders()
+    });
+  }
+
   getOrders(): Observable<OrderResponse[]> {
     return this.http.get<OrderResponse[]>(this.apiUrl, {
       headers: this.getAuthHeaders()

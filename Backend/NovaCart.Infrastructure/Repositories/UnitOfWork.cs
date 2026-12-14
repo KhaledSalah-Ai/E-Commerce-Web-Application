@@ -17,7 +17,7 @@ namespace NovaCart.Infrastructure.Repositories
             _context = context;
             Categories = new GenericRepository<Domain.Entities.Category>(_context);
             Products = new GenericRepository<Domain.Entities.Product>(_context);
-            Orders = new GenericRepository<Domain.Entities.Order>(_context);
+            Orders = new OrderRepository(_context);
             OrderItems = new GenericRepository<Domain.Entities.OrderItem>(_context);
         }
 

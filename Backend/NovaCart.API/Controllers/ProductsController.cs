@@ -125,7 +125,17 @@ namespace NovaCart.API.Controllers
                 return BadRequest(new { message = "The specified Category does not exist." });
             }
 
-            _mapper.Map(updateProductDto, existingProduct);
+            existingProduct.Name = updateProductDto.Name?.Trim() ?? existingProduct.Name;
+            existingProduct.Description = updateProductDto.Description ?? string.Empty;
+            existingProduct.Price = updateProductDto.Price;
+            existingProduct.StockQuantity = updateProductDto.StockQuantity;
+            existingProduct.CategoryId = updateProductDto.CategoryId;
+            existingProduct.Category = null!;
+
+            if (!string.IsNullOrWhiteSpace(updateProductDto.ImageUrl))
+            {
+                existingProduct.ImageUrl = updateProductDto.ImageUrl;
+            }
 
             _unitOfWork.Products.Update(existingProduct);
             await _unitOfWork.CompleteAsync();

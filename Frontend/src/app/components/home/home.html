@@ -168,19 +168,23 @@
         @for (p of filteredProducts(); track p.id) {
           <article class="product-card">
             <div class="media-wrap">
-              @if (hasImage(p)) {
-                <img class="product-media" [src]="getImageUrl(p.imageUrl)" [alt]="p.name"
-                     (error)="onImageError(p)" loading="lazy" />
-              } @else {
-                <div class="product-media placeholder" aria-hidden="true">🛍️</div>
-              }
+              <a [routerLink]="['/products', p.id]" class="product-link" [attr.aria-label]="p.name">
+                @if (hasImage(p)) {
+                  <img class="product-media" [src]="getImageUrl(p.imageUrl)" [alt]="p.name"
+                       (error)="onImageError(p)" loading="lazy" />
+                } @else {
+                  <div class="product-media placeholder" aria-hidden="true">🛍️</div>
+                }
+              </a>
               @if (categoryNameOf(p)) {
                 <span class="badge">{{ categoryNameOf(p) }}</span>
               }
             </div>
 
             <div class="product-body">
-              <h3>{{ p.name }}</h3>
+              <a [routerLink]="['/products', p.id]" class="product-title-link">
+                <h3>{{ p.name }}</h3>
+              </a>
               @if (p.description) {
                 <p class="product-description">{{ p.description }}</p>
               }
@@ -230,9 +234,9 @@
       </div>
       <div>
         <h4>تابعنا</h4>
-        <a href="#">فيسبوك</a>
-        <a href="#">إنستجرام</a>
-        <a href="#">تويتر</a>
+        <a href="javascript:void(0)">فيسبوك</a>
+        <a href="javascript:void(0)">إنستجرام</a>
+        <a href="javascript:void(0)">تويتر</a>
       </div>
     </div>
     <div class="footer-bottom">© {{ currentYear }} NovaCart. جميع الحقوق محفوظة.</div>

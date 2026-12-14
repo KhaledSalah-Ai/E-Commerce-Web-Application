@@ -1,443 +1,447 @@
-<div class="container" dir="rtl">
+<div class="dashboard-shell" dir="rtl" lang="ar" translate="no">
+  <div class="container">
 
-  <!-- الرأس -->
-  <header class="page-header">
-    <div>
-      <h1>لوحة إدارة المتجر</h1>
-      <p>إدارة المنتجات والتصنيفات ومتابعة الطلبات من مكان واحد</p>
-    </div>
-    <span class="badge" [ngClass]="isManager ? 'badge-success' : 'badge-warning'">
-      {{ isManager ? 'صلاحية المدير' : 'سجّل الدخول بحساب مدير' }}
-    </span>
-  </header>
+    <!-- الرأس -->
+    <header class="page-header">
+      <div class="header-main">
+        <div class="brand-mark-row">
+          <span class="brand-badge" aria-hidden="true">N</span>
+          <h1>لوحة إدارة المتجر</h1>
+        </div>
+        <p>إدارة المنتجات والتصنيفات ومتابعة الطلبات والمستخدمين من مكان واحد</p>
+      </div>
 
-  <!-- الإحصائيات -->
-  <section class="stats-grid" aria-label="ملخص المتجر">
-    <div class="stat-card">
-      <span class="stat-label">المنتجات</span>
-      <strong class="stat-value">{{ products.length }}</strong>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">التصنيفات</span>
-      <strong class="stat-value">{{ categories.length }}</strong>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">طلبات بانتظار المعالجة</span>
-      <strong class="stat-value">{{ pendingOrdersCount }}</strong>
-    </div>
-    <div class="stat-card" [class.warn]="lowStockCount > 0">
-      <span class="stat-label">منتجات قاربت على النفاد</span>
-      <strong class="stat-value">{{ lowStockCount }}</strong>
-    </div>
-  </section>
+      <div class="header-actions">
+        <span class="badge" [ngClass]="isManager ? 'badge-gold' : 'badge-warning'">
+          {{ isManager ? 'صلاحية المدير' : 'سجّل الدخول بحساب مدير' }}
+        </span>
+      </div>
+    </header>
 
-  <!-- التنبيهات -->
-  @if (message) {
-    <div class="alert alert-success" role="status">
-      <span>{{ message }}</span>
-      <button type="button" class="btn-close" aria-label="إغلاق" (click)="message = ''"></button>
-    </div>
-  }
-  @if (errorMessage) {
-    <div class="alert alert-danger" role="alert">
-      <span>{{ errorMessage }}</span>
-      <button type="button" class="btn-close" aria-label="إغلاق" (click)="errorMessage = ''"></button>
-    </div>
-  }
+    <!-- الإحصائيات التفاعلية -->
+    <section class="stats-grid" aria-label="ملخص المتجر">
+      <button type="button" class="stat-card stat-btn" (click)="onStatCardClick('products')">
+        <span class="stat-label">المنتجات</span>
+        <strong class="stat-value">{{ products.length }}</strong>
+        <span class="stat-hint">عرض المنتجات</span>
+      </button>
 
-  <!-- التبويبات -->
-  <nav class="tabs" role="tablist">
-    <button type="button" role="tab" class="tab" [class.active]="activeTab === 'products'"
-      [attr.aria-selected]="activeTab === 'products'" (click)="activeTab = 'products'">
-      المنتجات <span class="tab-count">{{ products.length }}</span>
-    </button>
-    <button type="button" role="tab" class="tab" [class.active]="activeTab === 'categories'"
-      [attr.aria-selected]="activeTab === 'categories'" (click)="activeTab = 'categories'">
-      التصنيفات <span class="tab-count">{{ categories.length }}</span>
-    </button>
-    <button type="button" role="tab" class="tab" [class.active]="activeTab === 'orders'"
-      [attr.aria-selected]="activeTab === 'orders'" (click)="activeTab = 'orders'">
-      الطلبات <span class="tab-count">{{ orders.length }}</span>
-    </button>
-    <button type="button" role="tab" class="tab" [class.active]="activeTab === 'users'"
-      [attr.aria-selected]="activeTab === 'users'" (click)="activeTab = 'users'">
-      المستخدمون <span class="tab-count">{{ users.length }}</span>
-    </button>
-    <button type="button" role="tab" class="tab" [class.active]="activeTab === 'insights'"
-      [attr.aria-selected]="activeTab === 'insights'" (click)="activeTab = 'insights'">
-      المؤشرات
-    </button>
-  </nav>
+      <button type="button" class="stat-card stat-btn" (click)="onStatCardClick('categories')">
+        <span class="stat-label">التصنيفات</span>
+        <strong class="stat-value">{{ categories.length }}</strong>
+        <span class="stat-hint">عرض التصنيفات</span>
+      </button>
 
-  <!-- ================== المنتجات ================== -->
-  @if (activeTab === 'products') {
-    <div class="card">
-      <div class="card-header"><h2>إضافة منتج جديد</h2></div>
-      <div class="card-body">
-        <form (ngSubmit)="createProduct()" class="row">
-          <div class="col-6">
-            <label class="form-label" for="p-name">اسم المنتج *</label>
-            <input id="p-name" type="text" class="form-control" name="name" [(ngModel)]="newProduct.name" required />
+      <button type="button" class="stat-card stat-btn" (click)="onStatCardClick('pendingOrders')">
+        <span class="stat-label">طلبات بانتظار المعالجة</span>
+        <strong class="stat-value">{{ pendingOrdersCount }}</strong>
+        <span class="stat-hint">عرض الطلبات المنتظرة</span>
+      </button>
+
+      <button type="button" class="stat-card stat-btn" [class.warn]="lowStockCount > 0"
+        (click)="onStatCardClick('lowStock')">
+        <span class="stat-label">منتجات قاربت على النفاد</span>
+        <strong class="stat-value">{{ lowStockCount }}</strong>
+        <span class="stat-hint">عرض المنتجات المشرفة على النفاد</span>
+      </button>
+    </section>
+
+    <!-- قائمة المنتجات المشرفة على النفاد عند الضغط على البطاقة -->
+    @if (showLowStockPanel) {
+      <section class="card low-stock-panel" aria-label="المنتجات المشرفة على النفاد">
+        <div class="card-header toolbar">
+          <h2>المنتجات المشرفة على النفاد (أقل من أو تساوي {{ lowStockThreshold }} قطع)</h2>
+          <button type="button" class="btn btn-sm btn-ghost" (click)="showLowStockPanel = false">إخفاء القائمة</button>
+        </div>
+        <div class="card-body">
+          @if (lowStockProducts.length > 0) {
+            <ul class="low-stock-list">
+              @for (item of lowStockProducts; track item.id) {
+                <li class="low-stock-item">
+                  <div>
+                    <strong>{{ item.name }}</strong>
+                    <span class="text-muted small"> — {{ item.categoryName || categoryName(item.categoryId) }}</span>
+                  </div>
+                  <div class="d-flex gap-2">
+                    @if (item.stockQuantity === 0) {
+                      <span class="badge badge-danger">نفد تماماً (0)</span>
+                    } @else {
+                      <span class="badge badge-warning">متبقي {{ item.stockQuantity }}</span>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-navy"
+                      (click)="activeTab = 'products'; startEditProduct(item)">تعديل الكمية</button>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-muted small" style="margin: 0;">لا توجد منتجات مشرفة على النفاد حالياً.</p>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- التنبيهات -->
+    @if (message) {
+      <div class="alert alert-success" role="status">
+        <span>{{ message }}</span>
+        <button type="button" class="btn-close" aria-label="إغلاق" (click)="message = ''"></button>
+      </div>
+    }
+    @if (errorMessage) {
+      <div class="alert alert-danger" role="alert">
+        <span>{{ errorMessage }}</span>
+        <button type="button" class="btn-close" aria-label="إغلاق" (click)="errorMessage = ''"></button>
+      </div>
+    }
+
+    <!-- التبويبات -->
+    <nav class="tabs" role="tablist" aria-label="أقسام لوحة التحكم">
+      <button type="button" role="tab" class="tab" [class.active]="activeTab === 'products'"
+        [attr.aria-selected]="activeTab === 'products'" (click)="activeTab = 'products'">
+        المنتجات <span class="tab-count">{{ products.length }}</span>
+      </button>
+      <button type="button" role="tab" class="tab" [class.active]="activeTab === 'categories'"
+        [attr.aria-selected]="activeTab === 'categories'" (click)="activeTab = 'categories'">
+        التصنيفات <span class="tab-count">{{ categories.length }}</span>
+      </button>
+      <button type="button" role="tab" class="tab" [class.active]="activeTab === 'orders'"
+        [attr.aria-selected]="activeTab === 'orders'" (click)="activeTab = 'orders'">
+        الطلبات <span class="tab-count">{{ orders.length }}</span>
+      </button>
+      <button type="button" role="tab" class="tab" [class.active]="activeTab === 'users'"
+        [attr.aria-selected]="activeTab === 'users'" (click)="activeTab = 'users'">
+        المستخدمون <span class="tab-count">{{ users.length }}</span>
+      </button>
+    </nav>
+
+    <!-- ================== المنتجات ================== -->
+    @if (activeTab === 'products') {
+      <div class="card">
+        <div class="card-header">
+          <h2>إضافة منتج جديد</h2>
+        </div>
+        <div class="card-body">
+          <form (ngSubmit)="createProduct()" class="row">
+            <div class="col-6">
+              <label class="form-label" for="p-name">اسم المنتج *</label>
+              <input id="p-name" type="text" class="form-control" name="name" [(ngModel)]="newProduct.name"
+                placeholder="مثال: سماعة رأس لاسلكية" required />
+            </div>
+
+            <div class="col-6">
+              <label class="form-label" for="p-cat">التصنيف *</label>
+              <select id="p-cat" class="form-select" name="categoryId" [(ngModel)]="newProduct.categoryId" required>
+                <option [ngValue]="0" disabled>اختر التصنيف</option>
+                @for (cat of categories; track cat.id) {
+                  <option [ngValue]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-4">
+              <label class="form-label" for="p-price">السعر (ج.م) *</label>
+              <input id="p-price" type="number" step="0.01" min="0" class="form-control" name="price"
+                [(ngModel)]="newProduct.price" required />
+            </div>
+
+            <div class="col-4">
+              <label class="form-label" for="p-stock">الكمية في المخزون *</label>
+              <input id="p-stock" type="number" min="0" class="form-control" name="stockQuantity"
+                [(ngModel)]="newProduct.stockQuantity" required />
+            </div>
+
+            <div class="col-4">
+              <label class="form-label" for="p-img">صورة المنتج (اختياري)</label>
+              <input #fileInput id="p-img" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control"
+                (change)="onImageSelected($event)" />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label" for="p-desc">الوصف</label>
+              <textarea id="p-desc" rows="3" class="form-control" name="description"
+                [(ngModel)]="newProduct.description" placeholder="اكتب وصفاً مختصراً ومفيداً للمنتج..."></textarea>
+            </div>
+
+            @if (imagePreview) {
+              <div class="col-12 preview">
+                <img [src]="imagePreview" alt="معاينة الصورة المختارة" />
+                <span class="text-muted small">معاينة الصورة قبل الرفع</span>
+              </div>
+            }
+
+            <div class="col-12 d-flex gap-2 form-actions">
+              <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+                {{ isSubmitting ? 'جارٍ الحفظ...' : 'حفظ المنتج' }}
+              </button>
+              <button type="button" class="btn btn-ghost" (click)="resetCreateForm()">مسح الحقول</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header toolbar">
+          <h2>
+            المنتجات الحالية
+            <span class="text-muted small">({{ filteredProducts.length }} من {{ products.length }})</span>
+          </h2>
+          <input type="search" class="form-control search-input" placeholder="ابحث بالاسم أو التصنيف..."
+            aria-label="بحث في المنتجات" [(ngModel)]="productSearch" name="productSearch" />
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>الصورة</th>
+                <th>الاسم</th>
+                <th>التصنيف</th>
+                <th>السعر</th>
+                <th>المخزون</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (loadingProducts) {
+                <tr><td colspan="6" class="empty">جارٍ تحميل المنتجات...</td></tr>
+              }
+              @for (p of filteredProducts; track p.id) {
+                <tr>
+                  <td>
+                    @if (p.imageUrl) {
+                      <img [src]="getImageUrl(p.imageUrl)" [alt]="p.name" width="52" height="52" />
+                    } @else {
+                      <div class="img-placeholder" aria-hidden="true">🛍️</div>
+                    }
+                  </td>
+                  <td>
+                    @if (editingProductId === p.id) {
+                      <input type="text" class="form-control form-control-sm" [name]="'edit-name-' + p.id"
+                        [(ngModel)]="editProductModel.name" />
+                    } @else {
+                      <strong>{{ p.name }}</strong>
+                    }
+                  </td>
+                  <td>
+                    @if (editingProductId === p.id) {
+                      <select class="form-select form-select-sm" [name]="'edit-cat-' + p.id"
+                        [(ngModel)]="editProductModel.categoryId">
+                        @for (cat of categories; track cat.id) {
+                          <option [ngValue]="cat.id">{{ cat.name }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <span class="cat-pill">{{ p.categoryName || categoryName(p.categoryId) }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (editingProductId === p.id) {
+                      <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                        [name]="'edit-price-' + p.id" [(ngModel)]="editProductModel.price" />
+                    } @else {
+                      <strong class="price-text">{{ p.price | number: '1.2-2' }} ج.م</strong>
+                    }
+                  </td>
+                  <td>
+                    @if (editingProductId === p.id) {
+                      <input type="number" min="0" class="form-control form-control-sm"
+                        [name]="'edit-stock-' + p.id" [(ngModel)]="editProductModel.stockQuantity" />
+                    } @else {
+                      <span [class.low-stock]="p.stockQuantity <= lowStockThreshold">{{ p.stockQuantity }}</span>
+                      @if (p.stockQuantity === 0) {
+                        <span class="badge badge-danger">نفد</span>
+                      } @else if (p.stockQuantity <= lowStockThreshold) {
+                        <span class="badge badge-warning">منخفض</span>
+                      }
+                    }
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      @if (editingProductId === p.id) {
+                        <button type="button" class="btn btn-sm btn-success"
+                          [disabled]="savingProductId === p.id"
+                          (click)="saveProductUpdate(p.id)">
+                          {{ savingProductId === p.id ? 'جارٍ...' : 'حفظ' }}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-ghost"
+                          [disabled]="savingProductId === p.id"
+                          (click)="cancelEditProduct()">إلغاء</button>
+                      } @else if (deletingProductId === p.id) {
+                        <span class="small">حذف المنتج؟</span>
+                        <button type="button" class="btn btn-sm btn-danger" (click)="deleteProduct(p.id)">نعم، احذف</button>
+                        <button type="button" class="btn btn-sm btn-ghost" (click)="deletingProductId = null">تراجع</button>
+                      } @else {
+                        <button type="button" class="btn btn-sm btn-outline-navy" (click)="startEditProduct(p)">تعديل</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" (click)="deletingProductId = p.id">حذف</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                @if (!loadingProducts) {
+                  <tr>
+                    <td colspan="6" class="empty">
+                      {{ productSearch ? 'لا توجد نتائج مطابقة لبحثك.' : 'لا توجد منتجات بعد. أضف أول منتج من النموذج أعلاه.' }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ================== التصنيفات ================== -->
+    @if (activeTab === 'categories') {
+      <div class="row">
+        <div class="col-5">
+          <div class="card">
+            <div class="card-header"><h2>إضافة تصنيف جديد</h2></div>
+            <div class="card-body">
+              <form (ngSubmit)="addCategory()" class="d-flex flex-column gap-3">
+                <div>
+                  <label class="form-label" for="c-name">اسم التصنيف *</label>
+                  <input id="c-name" type="text" class="form-control" name="catName" [(ngModel)]="newCategoryName" required />
+                </div>
+                <div>
+                  <label class="form-label" for="c-desc">وصف التصنيف (اختياري)</label>
+                  <input id="c-desc" type="text" class="form-control" name="catDesc" [(ngModel)]="newCategoryDescription" />
+                </div>
+                <button type="submit" class="btn btn-primary">إضافة التصنيف</button>
+              </form>
+            </div>
           </div>
+        </div>
 
-          <div class="col-6">
-            <label class="form-label" for="p-cat">التصنيف *</label>
-            <select id="p-cat" class="form-select" name="categoryId" [(ngModel)]="newProduct.categoryId" required>
-              <option [ngValue]="0" disabled>اختر التصنيف</option>
+        <div class="col-7">
+          <div class="card">
+            <div class="card-header"><h2>التصنيفات المتاحة ({{ categories.length }})</h2></div>
+            <ul class="list-group">
               @for (cat of categories; track cat.id) {
-                <option [ngValue]="cat.id">{{ cat.name }}</option>
+                <li class="list-group-item">
+                  <div>
+                    <strong>{{ cat.name }}</strong>
+                    @if (cat.description) { <div class="text-muted small">{{ cat.description }}</div> }
+                  </div>
+                  <span class="badge badge-gold">{{ productCountFor(cat.id) }} منتج</span>
+                </li>
+              } @empty {
+                <li class="list-group-item empty">لا توجد تصنيفات. أضف تصنيفاً قبل إضافة المنتجات.</li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ================== الطلبات ================== -->
+    @if (activeTab === 'orders') {
+      <div class="card">
+        <div class="card-header toolbar">
+          <h2>إدارة الطلبات <span class="text-muted small">({{ filteredOrders.length }} من {{ orders.length }})</span></h2>
+          <div class="d-flex gap-2 flex-wrap">
+            <input type="search" class="form-control search-input" placeholder="ابحث برقم الطلب أو العميل"
+              aria-label="بحث في الطلبات" [(ngModel)]="orderSearch" name="orderSearch" />
+            <select class="form-select status-select" aria-label="تصفية حسب الحالة" [(ngModel)]="orderFilter" name="orderFilter">
+              <option value="all">كل الحالات</option>
+              @for (st of orderStatuses; track st) {
+                <option [value]="st">{{ statusLabel(st) }}</option>
               }
             </select>
           </div>
-
-          <div class="col-4">
-            <label class="form-label" for="p-price">السعر (ج.م) *</label>
-            <input id="p-price" type="number" step="0.01" min="0" class="form-control" name="price"
-              [(ngModel)]="newProduct.price" required />
-          </div>
-
-          <div class="col-4">
-            <label class="form-label" for="p-stock">الكمية في المخزون *</label>
-            <input id="p-stock" type="number" min="0" class="form-control" name="stockQuantity"
-              [(ngModel)]="newProduct.stockQuantity" required />
-          </div>
-
-          <div class="col-4">
-            <label class="form-label" for="p-img">صورة المنتج (اختياري)</label>
-            <input #fileInput id="p-img" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control"
-              (change)="onImageSelected($event)" />
-          </div>
-
-          <div class="col-12">
-            <label class="form-label" for="p-desc">الوصف</label>
-            <textarea id="p-desc" rows="3" class="form-control" name="description"
-              [(ngModel)]="newProduct.description"></textarea>
-          </div>
-
-          @if (imagePreview) {
-            <div class="col-12 preview">
-              <img [src]="imagePreview" alt="معاينة الصورة المختارة" />
-              <span class="text-muted small">معاينة الصورة قبل الرفع</span>
-            </div>
-          }
-
-          <div class="col-12 d-flex gap-2">
-            <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'جارٍ الحفظ...' : 'حفظ المنتج' }}
-            </button>
-            <button type="button" class="btn btn-ghost" (click)="resetCreateForm()">مسح الحقول</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header toolbar">
-        <h2>المنتجات الحالية <span class="text-muted small">({{ filteredProducts.length }} من {{ products.length }})</span></h2>
-        <input type="search" class="form-control search-input" placeholder="ابحث بالاسم أو التصنيف"
-          aria-label="بحث في المنتجات" [(ngModel)]="productSearch" name="productSearch" />
-      </div>
-      <div class="table-responsive">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>الصورة</th>
-              <th>الاسم</th>
-              <th>التصنيف</th>
-              <th>السعر</th>
-              <th>المخزون</th>
-              <th>الإجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (loadingProducts) {
-              <tr><td colspan="6" class="empty">جارٍ تحميل المنتجات...</td></tr>
-            }
-            @for (p of filteredProducts; track p.id) {
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
               <tr>
-                <td>
-                  @if (p.imageUrl) {
-                    <img [src]="getImageUrl(p.imageUrl)" [alt]="p.name" width="52" height="52" />
-                  } @else {
-                    <div class="img-placeholder" aria-hidden="true">□</div>
-                  }
-                </td>
-                <td>
-                  @if (editingProductId === p.id) {
-                    <input type="text" class="form-control form-control-sm" [(ngModel)]="editProductModel.name" />
-                  } @else {
-                    <strong>{{ p.name }}</strong>
-                  }
-                </td>
-                <td>
-                  @if (editingProductId === p.id) {
-                    <select class="form-select form-select-sm" [(ngModel)]="editProductModel.categoryId">
-                      @for (cat of categories; track cat.id) {
-                        <option [ngValue]="cat.id">{{ cat.name }}</option>
+                <th>رقم الطلب</th>
+                <th>العميل</th>
+                <th>الإجمالي</th>
+                <th>الحالة الحالية</th>
+                <th>تغيير الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of filteredOrders; track order.id) {
+                <tr>
+                  <td><strong>#{{ order.id }}</strong></td>
+                  <td>{{ order.customerName || '—' }}</td>
+                  <td><strong class="price-text">{{ order.totalAmount != null ? (order.totalAmount | number: '1.2-2') + ' ج.م' : '—' }}</strong></td>
+                  <td><span class="badge" [ngClass]="statusClass(order.orderStatus)">{{ statusLabel(order.orderStatus) }}</span></td>
+                  <td>
+                    <select class="form-select form-select-sm status-select" [ngModel]="order.orderStatus"
+                      (ngModelChange)="updateOrderStatus(order.id, $event)" [attr.aria-label]="'تغيير حالة الطلب ' + order.id">
+                      @for (st of orderStatuses; track st) {
+                        <option [value]="st">{{ statusLabel(st) }}</option>
                       }
                     </select>
-                  } @else {
-                    {{ p.categoryName || categoryName(p.categoryId) }}
-                  }
-                </td>
-                <td>
-                  @if (editingProductId === p.id) {
-                    <input type="number" step="0.01" min="0" class="form-control form-control-sm" [(ngModel)]="editProductModel.price" />
-                  } @else {
-                    {{ p.price | number: '1.2-2' }} ج.م
-                  }
-                </td>
-                <td>
-                  @if (editingProductId === p.id) {
-                    <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="editProductModel.stockQuantity" />
-                  } @else {
-                    <span [class.low-stock]="p.stockQuantity <= lowStockThreshold">{{ p.stockQuantity }}</span>
-                    @if (p.stockQuantity === 0) { <span class="badge badge-danger">نفد</span> }
-                    @else if (p.stockQuantity <= lowStockThreshold) { <span class="badge badge-warning">منخفض</span> }
-                  }
-                </td>
-                <td>
-                  <div class="d-flex gap-1">
-                    @if (editingProductId === p.id) {
-                      <button type="button" class="btn btn-sm btn-success" (click)="saveProductUpdate(p.id)">حفظ</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="cancelEditProduct()">إلغاء</button>
-                    } @else if (deletingProductId === p.id) {
-                      <span class="small">حذف المنتج؟</span>
-                      <button type="button" class="btn btn-sm btn-danger" (click)="deleteProduct(p.id)">نعم، احذف</button>
-                      <button type="button" class="btn btn-sm btn-ghost" (click)="deletingProductId = null">تراجع</button>
-                    } @else {
-                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="startEditProduct(p)">تعديل</button>
-                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="deletingProductId = p.id">حذف</button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              @if (!loadingProducts) {
+                  </td>
+                </tr>
+              } @empty {
                 <tr>
-                  <td colspan="6" class="empty">
-                    {{ productSearch ? 'لا توجد نتائج مطابقة لبحثك.' : 'لا توجد منتجات بعد. أضف أول منتج من النموذج أعلاه.' }}
+                  <td colspan="5" class="empty">
+                    {{ ordersUnavailable ? 'تعذر تحميل الطلبات. تأكد من صلاحية المدير ومن عمل الخادم.' : 'لا توجد طلبات مطابقة.' }}
                   </td>
                 </tr>
               }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  <!-- ================== التصنيفات ================== -->
-  @if (activeTab === 'categories') {
-    <div class="row">
-      <div class="col-5">
-        <div class="card">
-          <div class="card-header"><h2>إضافة تصنيف جديد</h2></div>
-          <div class="card-body">
-            <form (ngSubmit)="addCategory()" class="d-flex flex-column gap-3">
-              <div>
-                <label class="form-label" for="c-name">اسم التصنيف *</label>
-                <input id="c-name" type="text" class="form-control" name="catName" [(ngModel)]="newCategoryName" required />
-              </div>
-              <div>
-                <label class="form-label" for="c-desc">وصف التصنيف (اختياري)</label>
-                <input id="c-desc" type="text" class="form-control" name="catDesc" [(ngModel)]="newCategoryDescription" />
-              </div>
-              <button type="submit" class="btn btn-primary">إضافة التصنيف</button>
-            </form>
-          </div>
+            </tbody>
+          </table>
         </div>
       </div>
+    }
 
-      <div class="col-7">
-        <div class="card">
-          <div class="card-header"><h2>التصنيفات المتاحة ({{ categories.length }})</h2></div>
-          <ul class="list-group">
-            @for (cat of categories; track cat.id) {
-              <li class="list-group-item">
-                <div>
-                  <strong>{{ cat.name }}</strong>
-                  @if (cat.description) { <div class="text-muted small">{{ cat.description }}</div> }
-                </div>
-                <span class="badge badge-neutral">{{ productCountFor(cat.id) }} منتج</span>
-              </li>
-            } @empty {
-              <li class="list-group-item empty">لا توجد تصنيفات. أضف تصنيفاً قبل إضافة المنتجات.</li>
-            }
-          </ul>
+    <!-- ================== المستخدمون ================== -->
+    @if (activeTab === 'users') {
+      <div class="card">
+        <div class="card-header toolbar">
+          <h2>المستخدمون <span class="text-muted small">({{ filteredUsers.length }} من {{ users.length }})</span></h2>
+          <input type="search" class="form-control search-input" placeholder="ابحث بالاسم أو البريد أو الهاتف"
+            aria-label="بحث في المستخدمين" [(ngModel)]="userSearch" name="userSearch" />
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>المستخدم</th>
+                <th>الهاتف</th>
+                <th>الحالة</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of filteredUsers; track u.id) {
+                <tr>
+                  <td>
+                    <strong>{{ u.fullName || u.userName || '—' }}</strong>
+                    <div class="text-muted small">{{ u.email }}</div>
+                  </td>
+                  <td>{{ u.phoneNumber || '—' }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="(u.isActive ?? true) ? 'badge-success' : 'badge-neutral'">
+                      {{ (u.isActive ?? true) ? 'نشط' : 'موقوف' }}
+                    </span>
+                  </td>
+                  <td>
+                    <button type="button" class="btn btn-sm"
+                      [ngClass]="(u.isActive ?? true) ? 'btn-outline-danger' : 'btn-outline-navy'"
+                      (click)="toggleUserActive(u)">
+                      {{ (u.isActive ?? true) ? 'إيقاف' : 'تفعيل' }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="empty">
+                    {{ usersUnavailable ? 'تعذر تحميل المستخدمين. تأكد من صلاحية المدير ومن وجود الـ endpoint.' : 'لا يوجد مستخدمون مطابقون.' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       </div>
-    </div>
-  }
+    }
 
-  <!-- ================== الطلبات ================== -->
-  @if (activeTab === 'orders') {
-    <div class="card">
-      <div class="card-header toolbar">
-        <h2>إدارة الطلبات <span class="text-muted small">({{ filteredOrders.length }} من {{ orders.length }})</span></h2>
-        <div class="d-flex gap-2">
-          <input type="search" class="form-control search-input" placeholder="ابحث برقم الطلب أو العميل"
-            aria-label="بحث في الطلبات" [(ngModel)]="orderSearch" name="orderSearch" />
-          <select class="form-select status-select" aria-label="تصفية حسب الحالة" [(ngModel)]="orderFilter" name="orderFilter">
-            <option value="all">كل الحالات</option>
-            @for (st of orderStatuses; track st) {
-              <option [value]="st">{{ statusLabel(st) }}</option>
-            }
-          </select>
-        </div>
-      </div>
-      <div class="table-responsive">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>رقم الطلب</th>
-              <th>العميل</th>
-              <th>الإجمالي</th>
-              <th>الحالة الحالية</th>
-              <th>تغيير الحالة</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (order of filteredOrders; track order.id) {
-              <tr>
-                <td><strong>#{{ order.id }}</strong></td>
-                <td>{{ order.customerName || '—' }}</td>
-                <td>{{ order.totalAmount != null ? (order.totalAmount | number: '1.2-2') + ' ج.م' : '—' }}</td>
-                <td><span class="badge" [ngClass]="statusClass(order.orderStatus)">{{ statusLabel(order.orderStatus) }}</span></td>
-                <td>
-                  <select class="form-select form-select-sm status-select" [ngModel]="order.orderStatus"
-                    (ngModelChange)="updateOrderStatus(order.id, $event)" [attr.aria-label]="'تغيير حالة الطلب ' + order.id">
-                    @for (st of orderStatuses; track st) {
-                      <option [value]="st">{{ statusLabel(st) }}</option>
-                    }
-                  </select>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="empty">
-                  {{ ordersUnavailable ? 'تعذر تحميل الطلبات. تأكد من صلاحية المدير ومن عمل الخادم.' : 'لا توجد طلبات مطابقة.' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  <!-- ================== المستخدمون ================== -->
-  @if (activeTab === 'users') {
-    <div class="card">
-      <div class="card-header toolbar">
-        <h2>المستخدمون <span class="text-muted small">({{ filteredUsers.length }} من {{ users.length }})</span></h2>
-        <input type="search" class="form-control search-input" placeholder="ابحث بالاسم أو البريد أو الهاتف"
-          aria-label="بحث في المستخدمين" [(ngModel)]="userSearch" name="userSearch" />
-      </div>
-      <div class="table-responsive">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>المستخدم</th>
-              <th>الهاتف</th>
-              <th>الطلبات</th>
-              <th>الملغاة</th>
-              <th>الحالة</th>
-              <th>الإجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (u of filteredUsers; track u.id) {
-              <tr>
-                <td>
-                  <strong>{{ u.fullName || u.userName || '—' }}</strong>
-                  <div class="text-muted small">{{ u.email }}</div>
-                </td>
-                <td>{{ u.phoneNumber || '—' }}</td>
-                <td>{{ userStats(u)?.orders ?? 0 }}</td>
-                <td>
-                  <span [class.low-stock]="(userStats(u)?.cancelled ?? 0) > 0">{{ userStats(u)?.cancelled ?? 0 }}</span>
-                </td>
-                <td>
-                  <span class="badge" [ngClass]="(u.isActive ?? true) ? 'badge-success' : 'badge-neutral'">
-                    {{ (u.isActive ?? true) ? 'نشط' : 'موقوف' }}
-                  </span>
-                </td>
-                <td>
-                  <button type="button" class="btn btn-sm"
-                    [ngClass]="(u.isActive ?? true) ? 'btn-outline-danger' : 'btn-outline-primary'"
-                    (click)="toggleUserActive(u)">
-                    {{ (u.isActive ?? true) ? 'إيقاف' : 'تفعيل' }}
-                  </button>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="6" class="empty">
-                  {{ usersUnavailable ? 'تعذر تحميل المستخدمين. تأكد من صلاحية المدير ومن وجود الـ endpoint.' : 'لا يوجد مستخدمون مطابقون.' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  <!-- ================== المؤشرات ================== -->
-  @if (activeTab === 'insights') {
-    <div class="insights-grid">
-
-      <div class="card">
-        <div class="card-header"><h2>المنتجات الأكثر طلباً</h2></div>
-        <ol class="rank-list">
-          @for (p of topProducts; track p.id) {
-            <li class="rank-item">
-              <div class="rank-head"><strong>{{ p.name }}</strong><span>{{ p.quantity }} قطعة</span></div>
-              <div class="bar"><div class="bar-fill" [style.width.%]="barWidth(p.quantity, topProducts[0].quantity)"></div></div>
-              <span class="text-muted small">في {{ p.orders }} طلب</span>
-            </li>
-          } @empty {
-            <li class="empty">
-              {{ hasItemsData ? 'لا توجد بيانات كافية.' : 'الطلبات لا تحتوي على تفاصيل المنتجات (items). أضفها في استجابة الـ API.' }}
-            </li>
-          }
-        </ol>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><h2>المستخدمون الأكثر نشاطاً</h2></div>
-        <ol class="rank-list">
-          @for (c of topCustomers; track c.key) {
-            <li class="rank-item">
-              <div class="rank-head"><strong>{{ c.name }}</strong><span>{{ c.orders }} طلب</span></div>
-              <div class="bar"><div class="bar-fill" [style.width.%]="barWidth(c.orders, topCustomers[0].orders)"></div></div>
-              <span class="text-muted small">إجمالي المشتريات: {{ c.spent | number: '1.2-2' }} ج.م</span>
-            </li>
-          } @empty {
-            <li class="empty">لا توجد طلبات بعد.</li>
-          }
-        </ol>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><h2>الأكثر إلغاءً للطلبات</h2></div>
-        <ol class="rank-list">
-          @for (c of topCancellers; track c.key) {
-            <li class="rank-item">
-              <div class="rank-head">
-                <strong>{{ c.name }}</strong>
-                <span class="low-stock">{{ c.cancelled }} ملغي من {{ c.orders }}</span>
-              </div>
-              <div class="bar"><div class="bar-fill danger" [style.width.%]="cancelRate(c)"></div></div>
-              <span class="text-muted small">نسبة الإلغاء {{ cancelRate(c) }}%</span>
-            </li>
-          } @empty {
-            <li class="empty">لا توجد طلبات ملغاة.</li>
-          }
-        </ol>
-      </div>
-
-    </div>
-  }
+  </div>
 </div>

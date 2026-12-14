@@ -26,7 +26,9 @@ export class Cart implements OnInit {
   orderConfirmation: OrderConfirmation | null = null;
   isProcessing = false;
   isRedirectingToPayment = false;
-  selectedGateway: 'Stripe' | 'Paymob' = 'Stripe';
+  isConfirmingCod = false;
+  selectedGateway: 'Stripe' | 'Paymob' | 'COD' = 'Stripe';
+  codConfirmed = false;
 
   constructor(
     private cartService: CartService,
@@ -97,6 +99,8 @@ export class Cart implements OnInit {
     const totalAmount = this.total;
 
     this.isProcessing = true;
+    this.codConfirmed = false;
+    this.isConfirmingCod = false;
 
     this.cartService.checkoutOrder(address).subscribe({
       next: (response) => {
@@ -124,8 +128,36 @@ export class Cart implements OnInit {
     });
   }
 
+  confirmCashOnDelivery(): void {
+    const orderId = this.orderConfirmation?.orderId;
+    if (!orderId || this.isConfirmingCod) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.isConfirmingCod = true;
+
+    this.cartService.confirmCashOnDelivery(orderId).subscribe({
+      next: () => {
+        this.isConfirmingCod = false;
+        this.codConfirmed = true;
+      },
+      error: (err) => {
+        this.isConfirmingCod = false;
+        if (err.status === 401) {
+          this.router.navigate(['/login'], {
+            queryParams: { returnUrl: '/cart' }
+          });
+          return;
+        }
+        this.errorMessage =
+          err.error?.message || 'تعذر تأكيد الدفع عند الاستلام، حاول مرة أخرى.';
+      }
+    });
+  }
+
   payOrderNow() {
-    if (!this.orderConfirmation?.orderId || this.isRedirectingToPayment) {
+    if (!this.orderConfirmation?.orderId || this.isRedirectingToPayment || this.selectedGateway === 'COD') {
       return;
     }
 

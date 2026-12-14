@@ -1,140 +1,240 @@
-<div class="orders-page" dir="rtl">
-  <div class="orders-header">
-    <div>
-      <h1>طلباتي</h1>
-      <p class="subtitle">متابعة سجل طلباتك وحالتها وتفاصيل المنتجات</p>
-    </div>
-    <a routerLink="/home" class="back-btn">← متابعة التسوق</a>
-  </div>
-
-  <div *ngIf="actionMessage" class="alert-success">
-    {{ actionMessage }}
-  </div>
-
-  <div *ngIf="errorMessage" class="alert-error">
-    {{ errorMessage }}
-  </div>
-
-  <div *ngIf="isLoading" class="loading-box">
-    جاري تحميل الطلبات...
-  </div>
-
-  <div *ngIf="!isLoading && orders.length === 0 && !errorMessage" class="empty-orders">
-    <span class="empty-icon">📦</span>
-    <h2>لا توجد طلبات حتى الآن</h2>
-    <p>ابدأ بإضافة منتجات إلى السلة وأتمم أول طلب لك.</p>
-    <a routerLink="/home" class="shop-btn">تصفح المنتجات</a>
-  </div>
-
-  <div *ngIf="!isLoading && orders.length > 0" class="orders-table-wrapper">
-    <table class="orders-table">
-      <thead>
-        <tr>
-          <th>رقم الطلب</th>
-          <th>التاريخ</th>
-          <th>عنوان التوصيل</th>
-          <th>الحالة</th>
-          <th>الإجمالي</th>
-          <th>التفاصيل</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let order of orders">
-          <td><strong>#{{ order.id }}</strong></td>
-          <td>{{ order.createdAt | date:'short' }}</td>
-          <td>{{ order.shippingAddress || 'غير محدد' }}</td>
-          <td>
-            <span class="status-badge" [ngClass]="getStatusClass(order.orderStatus)">
-              {{ order.orderStatus }}
-            </span>
-          </td>
-          <td class="amount-cell"><strong>{{ order.totalAmount | currency:'USD' }}</strong></td>
-          <td>
-            <button
-              type="button"
-              class="details-btn"
-              (click)="viewOrderDetails(order.id)"
-              [disabled]="isLoadingDetails">
-              عرض التفاصيل
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <!-- تفاصيل الطلب المختار -->
-  <div *ngIf="selectedOrder" class="order-details-card">
-    <div class="details-header">
+<div class="orders-page" dir="rtl" lang="ar">
+  <!-- Header Banner -->
+  <div class="orders-hero">
+    <div class="orders-header">
       <div>
-        <h2>تفاصيل الطلب #{{ selectedOrder.id }}</h2>
-        <p class="details-meta">
-          التاريخ: {{ selectedOrder.createdAt | date:'medium' }} |
-          العنوان: {{ selectedOrder.shippingAddress || 'غير محدد' }}
-        </p>
+        <span class="brand-badge">NovaCart</span>
+        <h1>طلباتي</h1>
+        <p class="subtitle">متابعة سجل طلباتك وحالتها وتفاصيل المنتجات</p>
       </div>
-      <button type="button" class="close-btn" (click)="closeDetails()">✕</button>
+      <a routerLink="/home" class="back-btn">→ متابعة التسوق</a>
     </div>
 
-    <div class="details-status-bar">
-      <span>
-        الحالة الحالية:
-        <strong class="status-badge" [ngClass]="getStatusClass(selectedOrder.orderStatus)">
-          {{ selectedOrder.orderStatus }}
+    <!-- Quick Summary Strip -->
+    <div class="summary-strip" *ngIf="!isLoading && orders.length > 0">
+      <div class="summary-pill">
+        <span class="pill-label">إجمالي الطلبات</span>
+        <strong class="pill-value">{{ orders.length }}</strong>
+      </div>
+      <div class="summary-pill gold">
+        <span class="pill-label">قيمة الطلبات</span>
+        <strong class="pill-value">
+          {{ getTotalOrdersAmount() | number:'1.0-2' }} <span class="currency-unit">ج.م</span>
         </strong>
-      </span>
-      <span>
-        الإجمالي الكلي:
-        <strong class="total-highlight">{{ selectedOrder.totalAmount | currency:'USD' }}</strong>
-      </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="orders-container">
+    <!-- Alerts -->
+    <div *ngIf="actionMessage" class="alert-success" role="status">
+      <span>✓</span>
+      <span>{{ actionMessage }}</span>
     </div>
 
-    <table class="items-table" *ngIf="selectedOrder.orderItems?.length">
-      <thead>
-        <tr>
-          <th>المنتج</th>
-          <th>سعر الوحدة</th>
-          <th>الكمية</th>
-          <th>المجموع الفرعي</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of selectedOrder.orderItems">
-          <td>{{ item.productName || ('منتج #' + item.productId) }}</td>
-          <td>{{ item.unitPrice | currency:'USD' }}</td>
-          <td>{{ item.quantity }}</td>
-          <td><strong>{{ (item.unitPrice * item.quantity) | currency:'USD' }}</strong></td>
-        </tr>
-      </tbody>
-    </table>
+    <div *ngIf="errorMessage" class="alert-error" role="alert">
+      <span>!</span>
+      <span>{{ errorMessage }}</span>
+    </div>
 
-    <div class="details-actions" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
-      <div *ngIf="selectedOrder.orderStatus.toLowerCase() === 'pending'" style="display: flex; gap: 12px; align-items: center;">
-        <label>
-          <input type="radio" name="orderGateway" value="Stripe" [(ngModel)]="selectedGateway" />
-          Stripe
-        </label>
-        <label>
-          <input type="radio" name="orderGateway" value="Paymob" [(ngModel)]="selectedGateway" />
-          Paymob
-        </label>
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="loading-box">
+      <div class="spinner"></div>
+      <p>جاري تحميل الطلبات...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && orders.length === 0 && !errorMessage" class="empty-orders">
+      <div class="empty-icon">📦</div>
+      <h2>لا توجد طلبات حتى الآن</h2>
+      <p>ابدأ بإضافة منتجات إلى السلة وأتمم أول طلب لك.</p>
+      <a routerLink="/home" class="shop-btn">تصفح المنتجات</a>
+    </div>
+
+    <!-- Orders Table -->
+    <div *ngIf="!isLoading && orders.length > 0" class="orders-table-wrapper">
+      <div class="table-top-bar">
+        <h2 class="section-title">سجل الطلبات</h2>
+        <span class="table-hint">اختر «عرض التفاصيل» لإدارة الدفع أو الإلغاء</span>
+      </div>
+
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>رقم الطلب</th>
+            <th>المنتج</th>
+            <th>الكمية</th>
+            <th>السعر</th>
+            <th>الحالة</th>
+            <th>تاريخ المعاملة</th>
+            <th>تفاصيل</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of orders" [class.row-selected]="selectedOrder?.id === order.id">
+            <!-- رقم الطلب -->
+            <td><span class="order-id" dir="ltr">#{{ order.id }}</span></td>
+
+            <!-- المنتج (اسم وصورة المنتج) -->
+            <td class="product-cell">
+              <div class="product-preview" *ngIf="getPrimaryItem(order) as primaryItem; else noProductItem">
+                <img
+                  *ngIf="getProductImageUrl(primaryItem) as imgSrc"
+                  [src]="imgSrc"
+                  [alt]="getItemName(primaryItem)"
+                  class="order-product-img"
+                />
+                <div *ngIf="!getProductImageUrl(primaryItem)" class="order-product-placeholder" aria-hidden="true">
+                  🛍️
+                </div>
+                <div class="order-product-meta">
+                  <span class="order-product-name">{{ getItemName(primaryItem) }}</span>
+                  <span *ngIf="getExtraItemsCount(order) > 0" class="extra-items-badge">
+                    +{{ getExtraItemsCount(order) }} منتجات أخرى
+                  </span>
+                </div>
+              </div>
+              <ng-template #noProductItem>
+                <span class="muted-text">عرض في التفاصيل</span>
+              </ng-template>
+            </td>
+
+            <!-- الكمية -->
+            <td class="qty-cell">
+              <span class="qty-pill" dir="ltr">
+                ×{{ getTotalItemsCount(order) > 0 ? getTotalItemsCount(order) : (getPrimaryItem(order)?.quantity || 1) }}
+              </span>
+            </td>
+
+            <!-- السعر -->
+            <td class="amount-cell">
+              <strong>{{ order.totalAmount | number:'1.0-2' }}</strong>
+              <span class="currency-unit">ج.م</span>
+            </td>
+
+            <!-- الحالة -->
+            <td>
+              <span class="status-badge" [ngClass]="getStatusClass(order.orderStatus)">
+                {{ getStatusLabel(order.orderStatus) }}
+              </span>
+            </td>
+
+            <!-- تاريخ المعاملة -->
+            <td class="date-cell">
+              <span dir="ltr">{{ order.createdAt | date:'yyyy/MM/dd - h:mm a' }}</span>
+            </td>
+
+            <!-- تفاصيل -->
+            <td>
+              <button
+                type="button"
+                class="details-btn"
+                (click)="viewOrderDetails(order.id)"
+                [disabled]="isLoadingDetails">
+                {{ isLoadingDetails && selectedOrder?.id === order.id ? 'جاري الجلب...' : 'عرض التفاصيل' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Selected Order Details Card -->
+    <div *ngIf="selectedOrder" class="order-details-card">
+      <div class="details-header">
+        <div>
+          <span class="details-tag">فاتورة وتفاصيل الطلب</span>
+          <h2>تفاصيل الطلب <span dir="ltr">#{{ selectedOrder.id }}</span></h2>
+          <p class="details-meta">
+            <span>تاريخ المعاملة: <span dir="ltr">{{ selectedOrder.createdAt | date:'yyyy/MM/dd - h:mm a' }}</span></span>
+            <span class="sep">|</span>
+            <span>العنوان: {{ selectedOrder.shippingAddress || 'غير محدد' }}</span>
+          </p>
+        </div>
+        <button type="button" class="close-btn" (click)="closeDetails()" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="details-status-bar">
+        <div class="status-group">
+          <span class="meta-label">الحالة الحالية:</span>
+          <strong class="status-badge" [ngClass]="getStatusClass(selectedOrder.orderStatus)">
+            {{ getStatusLabel(selectedOrder.orderStatus) }}
+          </strong>
+        </div>
+        <div class="status-group">
+          <span class="meta-label">الإجمالي الكلي:</span>
+          <strong class="total-highlight">
+            {{ selectedOrder.totalAmount | number:'1.0-2' }} <span class="currency-unit">ج.م</span>
+          </strong>
+        </div>
+      </div>
+
+      <div class="items-table-wrapper" *ngIf="selectedOrder.orderItems?.length">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th>المنتج</th>
+              <th>سعر الوحدة</th>
+              <th>الكمية</th>
+              <th>المجموع الفرعي</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of selectedOrder.orderItems">
+              <td class="item-name">
+                <div class="product-preview">
+                  <img
+                    *ngIf="getProductImageUrl(item) as imgSrc"
+                    [src]="imgSrc"
+                    [alt]="getItemName(item)"
+                    class="order-product-img"
+                  />
+                  <span>{{ getItemName(item) }}</span>
+                </div>
+              </td>
+              <td>{{ item.unitPrice | number:'1.0-2' }} <span class="currency-unit">ج.م</span></td>
+              <td><span class="qty-pill" dir="ltr">×{{ item.quantity }}</span></td>
+              <td class="subtotal-cell">
+                <strong>{{ (item.unitPrice * item.quantity) | number:'1.0-2' }}</strong>
+                <span class="currency-unit">ج.م</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="details-actions">
+        <div *ngIf="selectedOrder.orderStatus.toLowerCase() === 'pending'" class="payment-box">
+          <div class="gateway-options">
+            <span class="gateway-title">بوابة الدفع:</span>
+            <label class="gateway-chip" [class.active]="selectedGateway === 'Stripe'">
+              <input type="radio" name="orderGateway" value="Stripe" [(ngModel)]="selectedGateway" />
+              <span>Stripe</span>
+            </label>
+            <label class="gateway-chip" [class.active]="selectedGateway === 'Paymob'">
+              <input type="radio" name="orderGateway" value="Paymob" [(ngModel)]="selectedGateway" />
+              <span>Paymob</span>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            class="pay-btn"
+            (click)="paySelectedOrder()"
+            [disabled]="isPaying">
+            {{ isPaying ? 'جاري التحويل...' : 'ادفع الآن' }}
+          </button>
+        </div>
+
         <button
+          *ngIf="selectedOrder.orderStatus.toLowerCase() !== 'cancelled'"
           type="button"
-          class="details-btn"
-          (click)="paySelectedOrder()"
-          [disabled]="isPaying">
-          {{ isPaying ? 'جاري التحويل...' : 'ادفع الآن' }}
+          class="cancel-order-btn"
+          (click)="cancelOrder(selectedOrder.id)"
+          [disabled]="isCancelling">
+          {{ isCancelling ? 'جاري الإلغاء...' : 'إلغاء الطلب' }}
         </button>
       </div>
-
-      <button
-        *ngIf="selectedOrder.orderStatus.toLowerCase() !== 'cancelled'"
-        type="button"
-        class="cancel-order-btn"
-        (click)="cancelOrder(selectedOrder.id)"
-        [disabled]="isCancelling">
-        {{ isCancelling ? 'جاري الإلغاء...' : 'إلغاء الطلب' }}
-      </button>
     </div>
   </div>
 </div>

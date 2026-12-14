@@ -1,11 +1,39 @@
-<div style="max-width: 520px; margin: 48px auto; text-align: center; padding: 24px;">
-  <h2>تمت عملية الدفع بنجاح</h2>
-  <p>شكراً لك، جاري تجهيز طلبك وتحديث حالته في النظام.</p>
+<div class="payment-success-page" dir="rtl" lang="ar">
+  <div class="orb orb-gold"></div>
+  <div class="orb orb-navy"></div>
 
-  <p *ngIf="orderId"><strong>رقم الطلب:</strong> {{ orderId }}</p>
-  <p *ngIf="referenceId"><strong>مرجع العملية:</strong> {{ referenceId }}</p>
+  <div class="success-card" role="status">
+    <div class="brand-pill">NovaCart</div>
 
-  <div style="margin-top: 24px;">
-    <a routerLink="/my-orders">عرض طلباتي</a>
+    <div class="check-badge">✓</div>
+
+    <span class="status-tag">تأكيد الدفع الإلكتروني</span>
+    <h1>تمت عملية الدفع بنجاح</h1>
+    <p class="subtitle">
+      شكراً لك، جاري تجهيز طلبك وتحديث حالته في النظام.
+    </p>
+
+    @if (orderId || referenceId) {
+      <div class="tx-details">
+        @if (orderId) {
+          <div class="tx-row">
+            <span>رقم الطلب:</span>
+            <strong class="gold-text">#{{ orderId }}</strong>
+          </div>
+        }
+
+        @if (referenceId) {
+          <div class="tx-row">
+            <span>رقم المرجع (Reference ID):</span>
+            <code class="tx-code">{{ referenceId }}</code>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="actions-bar">
+      <a routerLink="/my-orders" class="primary-btn">عرض طلباتي</a>
+      <a routerLink="/home" class="secondary-btn">متابعة التسوق</a>
+    </div>
   </div>
 </div>

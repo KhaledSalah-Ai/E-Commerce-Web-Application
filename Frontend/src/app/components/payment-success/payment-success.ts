@@ -6,7 +6,8 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
   selector: 'app-payment-success',
   standalone: true,
   imports: [CommonModule, RouterModule],
-  templateUrl: './payment-success.html'
+  templateUrl: './payment-success.html',
+  styleUrl: './payment-success.css'
 })
 export class PaymentSuccess implements OnInit {
   orderId: string | null = null;
@@ -20,7 +21,8 @@ export class PaymentSuccess implements OnInit {
       this.referenceId =
         params.get('session_id') ??
         params.get('id') ??
-        params.get('merchant_order_id');
+        params.get('merchant_order_id') ??
+        params.get('txId');
     });
   }
 }

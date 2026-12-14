@@ -99,6 +99,11 @@ namespace NovaCart.API.Controllers
                 return Unauthorized(new { message = "Invalid Email or Password." });
             }
 
+            if (!user.IsActive)
+            {
+                return Unauthorized(new { message = "هذا الحساب موقوف حالياً. تواصل مع إدارة المتجر." });
+            }
+
             var roles = await _userManager.GetRolesAsync(user);
             var token = _tokenService.CreateToken(user.Id, user.Email!, user.FirstName, user.LastName, roles);
 
