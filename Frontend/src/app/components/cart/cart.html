@@ -3,7 +3,7 @@
   <div class="cart-hero">
     <div class="cart-header">
       <div>
-        <span class="brand-badge">NovaCart</span>
+        <span class="brand-badge">تسويقة</span>
         <h1>🛒 سلة المشتريات</h1>
         <p class="subtitle">راجع منتجاتك وتحكم في الكميات قبل إتمام الطلب</p>
       </div>
@@ -26,7 +26,7 @@
           <div>
             <span class="success-tag">تأكيد الطلب</span>
             <h2>تم استلام طلبك بنجاح!</h2>
-            <p class="success-subtitle">شكراً لتسوقك مع NovaCart، تم تسجيل طلبك وتفريغ سلة المشتريات.</p>
+            <p class="success-subtitle">شكراً لتسوقك مع تسويقة، تم تسجيل طلبك وتفريغ سلة المشتريات.</p>
           </div>
         </div>
 
@@ -41,7 +41,9 @@
           </div>
           <div class="detail-row">
             <span>الإجمالي النهائي:</span>
-            <strong class="highlight-amount">{{ orderConfirmation.totalAmount | currency }}</strong>
+            <strong class="highlight-amount">
+              {{ orderConfirmation.totalAmount | number:'1.0-2' }} <span class="currency-unit">ج.م</span>
+            </strong>
           </div>
         </div>
 
@@ -112,7 +114,9 @@
               }
               <div class="item-info">
                 <h3>{{ item.product.name }}</h3>
-                <p class="item-price">سعر الوحدة: {{ item.product.price | currency }}</p>
+                <p class="item-price">
+                  سعر الوحدة: {{ item.product.price | number:'1.0-2' }} <span class="currency-unit">ج.م</span>
+                </p>
               </div>
               <div class="qty-controls">
                 <button type="button" (click)="decrease(item.product.id)" aria-label="تقليل الكمية">-</button>
@@ -120,7 +124,7 @@
                 <button type="button" (click)="increase(item.product.id)" aria-label="زيادة الكمية">+</button>
               </div>
               <div class="item-subtotal">
-                {{ (item.product.price * item.quantity) | currency }}
+                {{ (item.product.price * item.quantity) | number:'1.0-2' }} <span class="currency-unit">ج.م</span>
               </div>
               <button type="button" class="remove-btn" (click)="remove(item.product.id)" aria-label="حذف">🗑️</button>
             </div>
@@ -135,7 +139,7 @@
           </div>
           <div class="summary-row total-row">
             <span>الإجمالي الكلي:</span>
-            <strong>{{ total | currency }}</strong>
+            <strong>{{ total | number:'1.0-2' }} <span class="currency-unit">ج.م</span></strong>
           </div>
           <button
             type="button"

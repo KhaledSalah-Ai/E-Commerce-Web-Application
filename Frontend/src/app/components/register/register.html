@@ -1,115 +1,157 @@
 <div class="auth-page" dir="rtl" lang="ar">
-  <!-- Ambient Glow Orbs -->
-  <div class="orb orb-gold"></div>
-  <div class="orb orb-navy"></div>
+  <div class="card">
 
-  <div class="auth-card">
-    <div class="auth-header">
-      <div class="brand-logo">
-        <span class="logo-mark">N</span>
-        <span>NovaCart</span>
+    <!-- ===== جهة الفورم ===== -->
+    <main class="form-side">
+      <a class="brand-pill" routerLink="/home" aria-label="تسويقة">
+  <svg viewBox="0 0 36 36" aria-hidden="true">
+    <path d="M7 12h22l-2 20H9z" fill="#d4af37"></path>
+    <path d="M13 15V10a5 5 0 0 1 10 0v5" fill="none" stroke="#050c1a" stroke-width="2.5" stroke-linecap="round"></path>
+    <path d="M13 23q5 5 10 0" fill="none" stroke="#050c1a" stroke-width="2.5" stroke-linecap="round"></path>
+  </svg>
+  <span>تسويقة</span>
+</a>
+
+      <div class="form-wrap">
+        <header class="head">
+          <h1>إنشاء حساب جديد</h1>
+          <p>سجّل حسابك الآن لإتمام طلبك بسهولة</p>
+        </header>
+
+        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+
+          <!-- الاسم الأول واسم العائلة -->
+          <div class="form-row">
+            <div class="field" [class.invalid]="isInvalid('firstName')">
+              <label for="firstName">الاسم الأول</label>
+              <div class="input-box">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21a8 8 0 0 0-16 0"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <input
+                  id="firstName"
+                  type="text"
+                  formControlName="firstName"
+                  placeholder="أدخل اسمك الأول"
+                  autocomplete="given-name"
+                />
+              </div>
+              <small class="error" *ngIf="isInvalid('firstName')">
+                الاسم الأول مطلوب.
+              </small>
+            </div>
+
+            <div class="field" [class.invalid]="isInvalid('lastName')">
+              <label for="lastName">اسم العائلة</label>
+              <div class="input-box">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21a8 8 0 0 0-16 0"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <input
+                  id="lastName"
+                  type="text"
+                  formControlName="lastName"
+                  placeholder="أدخل اسم العائلة"
+                  autocomplete="family-name"
+                />
+              </div>
+              <small class="error" *ngIf="isInvalid('lastName')">
+                اسم العائلة مطلوب.
+              </small>
+            </div>
+          </div>
+
+          <!-- البريد الإلكتروني -->
+          <div class="field" [class.invalid]="isInvalid('email')">
+            <label for="email">البريد الإلكتروني</label>
+            <div class="input-box">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                <path d="m3 7 9 6 9-6"></path>
+              </svg>
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="name@example.com"
+                autocomplete="email"
+                dir="ltr"
+              />
+            </div>
+            <small class="error" *ngIf="isInvalid('email')">
+              <ng-container *ngIf="registerForm.get('email')?.errors?.['required']">البريد الإلكتروني مطلوب.</ng-container>
+              <ng-container *ngIf="registerForm.get('email')?.errors?.['email']">أدخل بريداً إلكترونياً صحيحاً.</ng-container>
+            </small>
+          </div>
+
+          <!-- كلمة المرور -->
+          <div class="field" [class.invalid]="isInvalid('password')">
+            <label for="password">كلمة المرور</label>
+            <div class="input-box">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+              </svg>
+              <input
+                id="password"
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="••••••••"
+                autocomplete="new-password"
+                dir="ltr"
+              />
+              <button
+                type="button"
+                class="toggle-pass"
+                (click)="showPassword = !showPassword"
+                [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              >
+                <svg *ngIf="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg *ngIf="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94"></path>
+                  <path d="M9.9 4.24A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a19.7 19.7 0 0 1-3.17 4.19"></path>
+                  <path d="M1 1l22 22"></path>
+                </svg>
+              </button>
+            </div>
+            <small class="error" *ngIf="isInvalid('password')">
+              <ng-container *ngIf="registerForm.get('password')?.errors?.['required']">كلمة المرور مطلوبة.</ng-container>
+              <ng-container *ngIf="registerForm.get('password')?.errors?.['minlength']">كلمة المرور يجب ألا تقل عن 6 أحرف.</ng-container>
+            </small>
+          </div>
+
+          <div class="alert" *ngIf="errorMessage" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 8v4M12 16h.01"></path>
+            </svg>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <button type="submit" class="submit-btn" [disabled]="registerForm.invalid || isSubmitting">
+            <span class="spinner" *ngIf="isSubmitting"></span>
+            <span>{{ isSubmitting ? 'جاري إنشاء الحساب...' : 'تسجيل حساب' }}</span>
+          </button>
+        </form>
       </div>
-      <h2>إنشاء حساب جديد</h2>
-      <p>سجّل حسابك الآن لإتمام طلبك بسهولة</p>
-    </div>
 
-    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="firstName">الاسم الأول</label>
-          <input
-            id="firstName"
-            type="text"
-            formControlName="firstName"
-            placeholder="أدخل اسمك الأول"
-            autocomplete="given-name"
-          />
-          <small
-            class="field-error"
-            *ngIf="registerForm.get('firstName')?.touched && registerForm.get('firstName')?.invalid"
-          >
-            الاسم الأول مطلوب.
-          </small>
-        </div>
+      <footer class="form-footer">
+        <span>لديك حساب بالفعل؟
+          <a class="link strong" [routerLink]="['/login']" [queryParams]="returnUrl ? { returnUrl } : null">سجّل دخولك</a>
+        </span>
+        <a class="link muted" routerLink="/home">العودة للمتجر</a>
+      </footer>
+    </main>
 
-        <div class="form-group">
-          <label for="lastName">اسم العائلة</label>
-          <input
-            id="lastName"
-            type="text"
-            formControlName="lastName"
-            placeholder="أدخل اسم العائلة"
-            autocomplete="family-name"
-          />
-          <small
-            class="field-error"
-            *ngIf="registerForm.get('lastName')?.touched && registerForm.get('lastName')?.invalid"
-          >
-            اسم العائلة مطلوب.
-          </small>
-        </div>
-      </div>
+    <!-- ===== جهة الصورة ===== -->
+    <aside class="visual-side" aria-hidden="true">
+      <img src="images/cover.png" alt="" />
+    </aside>
 
-      <div class="form-group">
-        <label for="email">البريد الإلكتروني</label>
-        <input
-          id="email"
-          type="email"
-          formControlName="email"
-          placeholder="name@example.com"
-          autocomplete="email"
-        />
-        <small
-          class="field-error"
-          *ngIf="registerForm.get('email')?.touched && registerForm.get('email')?.invalid"
-        >
-          <span *ngIf="registerForm.get('email')?.errors?.['required']">البريد الإلكتروني مطلوب.</span>
-          <span *ngIf="registerForm.get('email')?.errors?.['email']">أدخل بريداً إلكترونياً صحيحاً.</span>
-        </small>
-      </div>
-
-      <div class="form-group">
-        <label for="password">كلمة المرور</label>
-        <input
-          id="password"
-          type="password"
-          formControlName="password"
-          placeholder="••••••••"
-          autocomplete="new-password"
-        />
-        <small
-          class="field-error"
-          *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid"
-        >
-          <span *ngIf="registerForm.get('password')?.errors?.['required']">كلمة المرور مطلوبة.</span>
-          <span *ngIf="registerForm.get('password')?.errors?.['minlength']">
-            كلمة المرور يجب ألا تقل عن 6 أحرف.
-          </span>
-        </small>
-      </div>
-
-      <div class="alert-error" *ngIf="errorMessage">
-        {{ errorMessage }}
-      </div>
-
-      <button
-        type="submit"
-        class="submit-btn"
-        [disabled]="registerForm.invalid || isSubmitting"
-      >
-        {{ isSubmitting ? 'جاري إنشاء الحساب...' : 'تسجيل حساب' }}
-      </button>
-    </form>
-
-    <div class="auth-footer">
-      <span>لديك حساب بالفعل؟</span>
-      <a [routerLink]="['/login']" [queryParams]="returnUrl ? { returnUrl } : null">
-        سجّل دخولك من هنا
-      </a>
-    </div>
-
-    <div class="back-home">
-      <a routerLink="/home">← العودة إلى الصفحة الرئيسية</a>
-    </div>
   </div>
 </div>

@@ -15,6 +15,7 @@ export class Register implements OnInit {
   registerForm: FormGroup;
   errorMessage = '';
   isSubmitting = false;
+  showPassword = false;
   returnUrl = '/home';
 
   constructor(
@@ -36,6 +37,11 @@ export class Register implements OnInit {
     if (paramUrl && paramUrl.startsWith('/')) {
       this.returnUrl = paramUrl;
     }
+  }
+
+  isInvalid(name: string): boolean {
+    const control = this.registerForm.get(name);
+    return !!control && control.invalid && (control.touched || control.dirty);
   }
 
   onSubmit() {

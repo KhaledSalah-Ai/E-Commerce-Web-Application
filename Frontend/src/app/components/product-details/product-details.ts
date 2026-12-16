@@ -149,7 +149,7 @@ export class ProductDetails implements OnInit {
   }
 
   private getReviewStorageKey(productId: number): string {
-    return `novacart_reviews_${productId}`;
+    return `تسويقة_reviews_${productId}`;
   }
 
   private loadReviews(productId: number): void {

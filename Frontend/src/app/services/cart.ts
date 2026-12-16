@@ -21,7 +21,7 @@ export interface ConfirmCodResponse {
 })
 export class CartService {
   private readonly apiBaseUrl = 'https://localhost:7053';
-  private storageKey = 'novacart_items';
+  private storageKey = 'تسويقة_items';
   private items: CartItem[] = [];
 
   private cartCountSubject = new BehaviorSubject<number>(0);
