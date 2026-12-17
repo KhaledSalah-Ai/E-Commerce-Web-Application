@@ -1,55 +1,112 @@
-# 🛒 NovaCart API
+# 🛒 Taswiqa (تسويقة) — Full-Stack E-Commerce Platform
 
-> A professional, secure, and scalable E-commerce Back-End API built with **ASP.NET Core 8**, following **Clean Architecture** principles and implementing enterprise-level design patterns.
+A modern, secure, and scalable **Full-Stack E-Commerce** web application built with **ASP.NET Core 8 Web API** and **Angular**.
+Designed on **Clean Architecture** principles from day one, featuring a full **Arabic (RTL)** user experience, **Egyptian Pound (EGP / ج.م)** localization, and multi-gateway payment integration (**Stripe**, **Paymob**, and **Cash on Delivery**).
 
 ---
 
 ## 🏗️ Architecture & Design Patterns
 
-The project strictly follows **Clean Architecture** to ensure high maintainability, testability, and separation of concerns:
-- **`Domain`**: Contains enterprise entities, business logic rules, and core models.
-- **`Application`**: Contains DTOs, AutoMapper profiles, interfaces, and business application logic.
-- **`Infrastructure`**: Handles database contexts, Entity Framework Core configurations, and repository implementations.
-- **`API`**: Presentation layer containing controllers, middleware, and dependency injection setup.
+The backend strictly follows **Clean Architecture** to ensure high maintainability, testability, and separation of concerns, with all dependencies pointing inward:
 
-### 🛠️ Design Patterns Used:
-- **Repository Pattern & Unit of Work**: To abstract data access operations and maintain database transaction consistency.
-- **DTO Pattern**: For secure and decoupled data transfer between layers.
+- **Domain:** Contains enterprise entities, business rules, and core models, completely independent of databases, payment providers, or web frameworks.
+- **Application:** Contains DTOs, AutoMapper profiles, service/repository interfaces, and core business logic.
+- **Infrastructure:** Handles EF Core `DbContext`, database configurations, repository implementations, and external payment gateway integrations.
+- **API:** Presentation layer containing controllers, global exception handling middleware, and dependency injection setup.
+
+### 🛠️ Design Patterns & Principles Used
+
+- **Repository Pattern & Unit of Work:** Abstracts data access operations and ensures consistent database transactions (including eager loading of nested `OrderItems` with product name & image).
+- **Open/Closed Principle (OCP) for Payments:** Every payment method sits behind a common abstraction, keeping the checkout flow decoupled from specific providers. Adding a new gateway requires only a new implementation without altering existing logic.
+- **DTO Pattern:** Secure and decoupled data transfer across application layers.
+- **Global Exception Handling Middleware:** Standardizes API error responses across all endpoints.
 
 ---
 
 ## 🚀 Tech Stack & Libraries
 
-- **Framework**: .NET 8 (C#)
-- **Database & ORM**: SQL Server, Entity Framework Core (EF Core)
-- **Authentication & Security**: ASP.NET Core Identity & **JWT Bearer Token**
-- **Mapping**: AutoMapper
-- **Documentation**: Swagger / OpenAPI
+### Back-End
+
+- **Framework:** .NET 8 (C#), ASP.NET Core Web API
+- **Database & ORM:** SQL Server, Entity Framework Core (EF Core)
+- **Authentication & Security:** ASP.NET Core Identity & JWT Bearer Token
+- **Mapping:** AutoMapper
+- **Payment Gateways:** Stripe & Paymob APIs
+- **Documentation:** Swagger / OpenAPI
+
+### Front-End
+
+- **Framework:** Angular, TypeScript
+- **Styling & UX:** HTML5, CSS3, Responsive Navy & Gold Theme, Full Arabic (`RTL`) Support
+- **Localization:** Egyptian Pound (`EGP` / `ج.م`) currency formatting
 
 ---
 
-## ✨ Features
+## ✨ Key Features
 
-- **User Authentication**: Secure Register and Login endpoints with JWT token generation and Role-based readiness.
-- **Category Management**: Full CRUD operations for product categories.
-- **Product Management**: Full CRUD operations with automatic foreign key validation and category mapping.
-- **Smart Order Management**: 
+- **User Authentication:** Secure register and login flows with JWT token generation, validation, and unified Arabic RTL auth screens.
+- **Product & Category Management:** Full CRUD operations with foreign key validation, category mapping, search, sorting, and detailed product views.
+- **Interactive Shopping Cart:** Real-time quantity updates, automatic subtotal/total calculations in **ج.م**, and empty/error state handling.
+- **Smart Order Management:**
   - Automated stock checking and deduction.
-  - Precise price calculation directly from the database (prevents price tampering).
-  - Order status updates and safe order cancellation with automatic stock restoration.
-- **Security**: Protected endpoints using `[Authorize]` middleware.
+  - Server-side price calculation directly from the database (prevents price tampering).
+  - Order history & tracking (`/my-orders`) displaying nested `OrderItems` (product name, image, quantity, and price).
+  - Order status updates and safe cancellation with automatic stock restoration.
+- **Flexible Checkout & Payments:** Support for **Stripe** (international cards), **Paymob** (Egypt), and **Cash on Delivery (COD)**.
+- **Security:** Protected endpoints enforced via `[Authorize]` and role-based readiness.
 
 ---
 
 ## ⚙️ Getting Started & Installation
 
 ### Prerequisites
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+
+- .NET 8 SDK
+- Node.js (a version supported by the project's Angular version) & Angular CLI
 - SQL Server (LocalDB or SQL Server Express)
 
-### Steps to Run Locally
+### 1. Clone the Repository
 
-1. **Clone the repository:**
+```bash
+git clone https://github.com/KhaledSalah-Ai/E-Commerce-Web-Application.git
+cd E-Commerce-Web-Application
+```
+
+### 2. Run the Back-End (API)
+
+1. Configure your database connection string, JWT settings, and payment gateway keys in `appsettings.json` (or User Secrets).
+2. Go to the API project folder inside `Backend`.
+3. Apply EF Core migrations:
+
    ```bash
-   git clone [https://github.com/YOUR_USERNAME/NovaCart.git](https://github.com/YOUR_USERNAME/NovaCart.git)
-   cd NovaCart
+   dotnet ef database update
+   ```
+
+4. Run the API:
+
+   ```bash
+   dotnet run
+   ```
+
+Swagger UI will be available at `https://localhost:7053/swagger` (or your configured port).
+
+### 3. Run the Front-End (Angular)
+
+From the repository root:
+
+```bash
+cd Frontend
+npm install
+ng serve
+```
+
+Then open `http://localhost:4200` in your browser.
+
+---
+
+## 👤 Author
+
+**Khaled Salah**
+
+- GitHub: [@KhaledSalah-Ai](https://github.com/KhaledSalah-Ai)
+- LinkedIn: [khaled-salah-dev](https://www.linkedin.com/in/khaled-salah-dev)
